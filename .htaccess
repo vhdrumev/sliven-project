@@ -1,0 +1,43 @@
+RewriteEngine on
+Options -Indexes
+
+# Block sensitive files
+<FilesMatch "(^\.|\.env$|\.ini$|\.log$|\.sql$|\.bak$|\.config$)">
+    Require all denied
+</FilesMatch>
+
+# Block sensitive directories
+# Hmmmmmmm, brother you gotta block the app eventially... But umm... The thing is that there are CSS and JS files,
+# which the security challenge needs, so if the app is blocked, the security challenge will be at 50%...
+# If you don't know what that means, ask the developer, he will know for sure.
+RewriteRule ^(?:config|database|storage|env|logs)(?:/|$) - [F,L,NC]
+
+# Use only HTTPS (Disable on localhost for the love of christ, cuz localhost is at HTTP, dummy)
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{DOCUMENT_ROOT}/sliven-project/content/page/$1.php -f
+RewriteRule ^(.+?)/?$ content/page/$1.php [L]
+
+# Preserve existing files/directories
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+RewriteRule ^ index.php [L]
+
+# Security headers
+<IfModule mod_headers.c>
+    # So I'm going to block all this because the nosniff header kind of ruined caling files inside others...
+    # And I'm not writing the JS and CSS inside the SecurityChallenge class. Or maybe I am...
+
+    # Header always set X-Content-Type-Options "nosniff"
+    # Header always set X-Frame-Options "SAMEORIGIN"
+    # Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Block the .htaccess itself
+<Files ".htaccess">
+    Require all denied
+</Files>

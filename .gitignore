@@ -1,0 +1,12 @@
+# Composer dependencies
+/vendor/
+
+# Environment files and overall sensitive files
+/env/*
+!/env/.gitkeep
+!/env/.env.example
+
+# IDEs
+.idea/
+.vscode/
+

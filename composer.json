@@ -1,0 +1,12 @@
+{
+    "require": {
+        "stripe/stripe-php": "^20.3",
+        "endroid/qr-code": "^6.0",
+      "ext-pdo": "*",
+      "ext-ctype": "*",
+      "ext-dom": "*",
+      "ext-libxml": "*",
+      "ext-gd": "*",
+      "ext-openssl": "*"
+    }
+}

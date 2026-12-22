@@ -1,0 +1,94 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Outfit:wght@100..900&display=swap');
+
+*,
+*::before,
+*::after {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Comfortaa', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    background-color: var(--color-background);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.debug-on *,
+body.debug-on *::before,
+body.debug-on *::after {
+    outline: 1px solid #f00;
+}
+
+:root {
+    --color-primary: #246B50;
+    --color-background: #F7F8F6;
+    --color-surface: #FFFFFF;
+    --color-text-primary: #202D27;
+    --color-text-secondary: #606D65;
+    --color-divider: #DCE2DB;
+    --color-border: #ADB9B0;
+    --color-soft-green: #EAF0E9;
+    --color-primary-hover: #1D5741;
+}
+
+small {
+    font-style: italic;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    color: var(--color-text-primary);
+    text-decoration: none;
+    border-radius: 5px;
+    text-align: center;
+    transition: .125s;
+}
+
+.button i {
+    margin-left: 6px;
+}
+
+.button.primary {
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+}
+
+.button.primary:hover {
+    background-color: var(--color-primary-hover);
+}
+
+.button.outlined {
+    border: 1px solid var(--color-border);
+    transition: .2s ease;
+}
+
+.button.outlined:hover {
+    background-color: var(--color-soft-green);
+    border-color: var(--color-primary);
+}
+
+.link-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    color: var(--color-text-primary);
+    text-decoration: none;
+    border-radius: 5px;
+    text-align: center;
+    transition: .125s;
+}
