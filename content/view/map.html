@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сливен наблизо · карта</title>
+<meta name="claude:search" content="Карта на град „Сливен наблизо“, мобилно приложение, в което гражданите публикуват спиране на вода и ток, ремонти и затворени пътища, сигнали, оплаквания с отговор от обекта, изгубени животни, въпроси и събития. Подредено като приложение за наблюдения в природата: странично меню, екран Изследвай с карта, плочки и списък, филтри по раздели, страница на публикацията и бутон за нова публикация. Прилича на iNaturalist или FixMyStreet.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+/* цветовете са взети от content/asset/default.css на началната страница */
+:root{color-scheme:light dark;--bg:light-dark(#F7F8F6,#121714);--card:light-dark(#FFFFFF,#1a201c);--ink:light-dark(#202D27,#e6ece8);--mute:light-dark(#606D65,#9aa79f);--line:light-dark(#DCE2DB,#2b342f);--brand:light-dark(#246B50,#6fc39f);--brand-hover:light-dark(#1D5741,#8fd3b4);--brand-soft:light-dark(#EAF0E9,#1d2c25);--bar:light-dark(#FFFFFF,#161c18);--scrim:rgba(0,0,0,.45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Comfortaa',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:currentColor;flex:none}
+.ib{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;color:var(--mute)}
+.ib:hover{background:var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.bar{height:60px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--bar);border-bottom:1px solid var(--line)}
+.bar h1{flex:1;margin:0 0 0 8px;font-size:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1 small{font-size:14px;font-weight:400;color:var(--mute);margin-left:8px}
+.stats{flex:none;display:flex;background:var(--bar);border-bottom:1px solid var(--line)}
+.stats button{flex:1;padding:12px 4px 10px;border-bottom:3px solid transparent;text-align:center;position:relative}
+.stats button+button::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:1px solid var(--line)}
+.stats b{display:block;font-size:26px;line-height:1.1;font-weight:500;color:var(--brand)}
+.stats span{font-size:12.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.02em}
+.stats .on{border-bottom-color:var(--brand)}.stats .on span{color:var(--ink)}
+.chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:var(--bar);border-bottom:1px solid var(--line);scrollbar-width:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 5px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14.5px;white-space:nowrap}
+.chip .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.chip .dot i{font-size:14px}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip.on .dot{box-shadow:0 0 0 2px #fff}
+main{flex:1;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+</style>
+<div id="app">
+
+  <header class="bar" id="topbar">
+    <button class="ib" id="menuBtn" aria-label="Меню"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
+    <h1 id="title">Изследвай <small id="subtitle">Целият Сливен</small></h1>
+    <button class="ib" id="viewBtn" aria-label="Изглед" hidden></button>
+    <button class="ib" id="searchBtn" aria-label="Търсене"><svg class="i" viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg></button>
+    <button class="ib" id="filterBtn" aria-label="Филтри"><svg class="i" viewBox="0 0 24 24"><path d="M3 17v2h6v-2zm0-12v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z"/></svg></button>
+  </header>
+  <div id="searchRow" hidden style="flex:none;padding:8px 12px;background:var(--bar);border-bottom:1px solid var(--line)">
+    <input id="q" type="search" placeholder="Търси в заглавия, текст и адреси" style="width:100%;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card)">
+  </div>
+  <nav class="stats" id="stats"></nav>
+  <div class="chips" id="chips"></div>
+
+<style>
+#mapWrap{flex:1;position:relative;display:flex}
+#map{flex:1;position:relative}
+#side{width:min(400px,38%);border-left:1px solid var(--line);background:var(--card);overflow-y:auto;display:none}
+@media(min-width:900px){#side{display:block}#sheet{display:none!important}}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);max-height:62%;display:flex;flex-direction:column;transform:translateY(calc(100% - 92px));transition:transform .25s}
+#sheet.open{transform:none}
+#sheetHead{flex:none;padding:8px 16px 10px;text-align:left;width:100%}
+#sheetHead::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+#sheetHead b{font-weight:500}#sheetHead span{color:var(--mute);font-size:14px;display:block}
+#sheetList{overflow-y:auto}
+.toggle{position:absolute;left:50%;transform:translateX(-50%);bottom:108px;display:flex;border-radius:28px;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.25);z-index:3}
+.toggle button{width:60px;height:52px;display:grid;place-items:center;background:var(--card);color:var(--mute)}
+.toggle button.on{background:var(--brand);color:#fff}
+@media(min-width:900px){.toggle{bottom:24px;left:30%}}
+.fab{position:absolute;right:18px;bottom:108px;width:60px;height:60px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.3);z-index:4}
+.fab svg{width:30px;height:30px}
+@media(min-width:900px){#exploreFab{bottom:24px;right:calc(min(400px,38%) + 18px)}}
+.note{position:absolute;left:10px;top:10px;z-index:2;max-width:calc(100% - 20px);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;padding:4px;align-content:start}
+.tile{position:relative;display:block;width:100%;height:0;padding:0 0 100%;overflow:hidden;background:var(--line);text-align:left}
+.tile img,.tile .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art{display:grid;place-items:center;color:#fff}
+.art i{font-size:clamp(28px,9vw,64px);opacity:.95}
+.thumb .art i{font-size:26px}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:7px 10px;background:rgba(20,22,26,.62);color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;left:0;top:0;padding:4px 9px;font-size:12.5px;font-weight:500;color:#fff}
+.list{flex:1;overflow-y:auto;background:var(--card)}
+.row{display:flex;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.row:hover{background:var(--bg)}
+.thumb{width:64px;height:64px;flex:none;border-radius:6px;overflow:hidden;position:relative;background:var(--line)}
+.thumb img,.thumb .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.row .mid{flex:1}
+.row .t{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .a{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .a svg{width:15px;height:15px;fill:currentColor;flex:none}
+.row .r{flex:none;text-align:right;font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.row .r i{font-style:normal;display:flex;gap:10px}
+.row .r svg{width:15px;height:15px;fill:currentColor;vertical-align:-3px;margin-right:2px}
+.pill{display:inline-block;font-size:11.5px;font-weight:500;padding:2px 7px;border-radius:10px;color:#fff;margin-right:6px;vertical-align:2px}
+.empty{padding:40px 24px;text-align:center;color:var(--mute)}
+.lh{margin:0;padding:16px 16px 8px;font-size:15px;font-weight:600;color:var(--mute);background:var(--bg)}
+.lnk{font-size:14px;color:var(--brand);font-weight:600;padding:6px 0;text-decoration:underline}
+.rep .r{gap:6px}
+.big{font-size:20px;color:var(--ink)}
+.bar2{display:block;height:8px;border-radius:4px;margin-top:8px;opacity:.85}
+.av.sm{width:40px;height:40px;font-size:16px;background:var(--brand);color:#fff;border:0;flex:none}
+.small{color:var(--mute);font-size:14px}
+.small2{font-size:15px}
+.cn{font-size:14px;margin-left:4px}
+.btn.danger{color:#c5221f;border-color:#c5221f}
+.dlg{z-index:70;background:var(--scrim);align-items:center;justify-content:center;padding:16px}
+.dlg .box{background:var(--card);border-radius:14px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.dq{margin:0 0 12px;font-size:17px}
+.mkw{width:34px;height:34px;cursor:pointer}
+.mk{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+.mk span{display:block;transform:rotate(45deg);color:#fff;font-size:15px;line-height:1}
+.mk.off{opacity:.55;filter:grayscale(.6)}
+.cl{min-width:40px;height:40px;padding:0 8px;border-radius:20px;background:var(--brand);color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;font-size:15px}
+.maplibregl-ctrl-attrib{font-size:11px}
+</style>
+<main>
+  <!-- ИЗСЛЕДВАЙ -->
+  <section class="screen on" id="s-explore">
+    <div id="exploreMapView" style="flex:1;display:flex;flex-direction:column;position:relative">
+      <div id="mapWrap">
+        <div id="map"><div class="note" id="mapNote">Временна основа без улици. Картата на Сливен ще се зареди тук.</div></div>
+        <aside id="side"></aside>
+      </div>
+      <div id="sheet"><button id="sheetHead"><b id="sheetCount">Публикации</b><span>Издърпайте или натиснете за списъка</span></button><div id="sheetList"></div></div>
+    </div>
+    <div class="grid" id="exploreGrid" hidden></div>
+    <div class="list" id="exploreList" hidden></div>
+    <div class="list" id="exploreCats" hidden></div>
+    <div class="list" id="explorePeople" hidden></div>
+    <div class="toggle" id="toggle">
+      <button data-v="map" class="on" aria-label="Карта"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 3l-.2.1L15 5.1 9 3 3.4 4.9c-.2.1-.4.3-.4.5v15.1c0 .3.2.5.5.5l.2-.1L9 18.9l6 2.1 5.6-1.9c.2-.1.4-.3.4-.5V3.5c0-.3-.2-.5-.5-.5zM15 19l-6-2.1V5l6 2.1z"/></svg></button>
+      <button data-v="grid" aria-label="Плочки"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 10h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 16h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4z"/></svg></button>
+      <button data-v="list" aria-label="Списък"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h4v4H3zm6 1h12v2H9zM3 10h4v4H3zm6 1h12v2H9zm-6 4h4v4H3zm6 1h12v2H9z"/></svg></button>
+    </div>
+    <button class="fab" id="exploreFab" aria-label="Нова публикация"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+  </section>
+
+  <!-- МОИ ПУБЛИКАЦИИ -->
+  <section class="screen" id="s-mine">
+    <div class="grid" id="mineGrid"></div>
+    <div class="list" id="mineList" hidden></div>
+    <div class="list" id="mineCats" hidden></div>
+    <div class="list" id="mineConfirms" hidden></div>
+    <button class="fab" id="mineFab" style="bottom:24px" aria-label="Нова публикация"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+  </section>
+
+  <!-- АКТИВНОСТ -->
+  <section class="screen" id="s-activity"><div class="list" id="activityList"></div></section>
+
+  <!-- ЧАКАЩИ ОДОБРЕНИЕ -->
+  <section class="screen" id="s-pending"><div class="list" id="pendingList"></div></section>
+
+  <!-- ПРАВИЛА -->
+  <section class="screen" id="s-rules">
+    <div class="list" style="padding:8px 20px 40px;max-width:760px">
+      <h2 style="font-weight:600">Правила на „Сливен наблизо“</h2>
+      <p>„Сливен наблизо“ е независима общностна платформа: полезната местна информация да намира своите хора. Публикувайте само неща, които сте видели или знаете със сигурност.</p><p><b>Публикацията тук не е официален сигнал</b> до Община Сливен или друга институция. При спешност звъннете на 112.</p>
+      <ol>
+        <li>Пишете факти, не обиди. „На 3 декември ми продадоха развалено мляко“, а не „крадци“.</li>
+        <li>Не назовавайте хора и служители по име. Без телефони, адреси на хора и регистрационни номера.</li>
+        <li>Оплакванията и изгубените животни се показват след преглед от модератор.</li>
+        <li>При опасност за живот или здраве звъннете на <b>112</b>. Картата не заменя спешните служби.</li>
+        <li>Никога не плащайте предварително на човек, който твърди, че е намерил животното ви, и не давайте кодове от SMS.</li>
+      </ol>
+      <h3 style="font-weight:600">Официални канали в Сливен</h3>
+      <ul>
+        <li>Община Сливен, денонощен телефон за сигнали: 044/663 066</li>
+        <li>ОП „Градска мобилност“: 044/663 096 или 1344</li>
+        <li>Улично осветление: 044/631 000</li>
+        <li>ЕВН, аварии с тока: 0700 1 0007</li>
+        <li><a href="https://mun.sliven.bg/predlozhenia-signali-zayavlenia">Онлайн форма за сигнали на общината</a> · <a href="https://vik.sliven.net/news">Съобщения на ВиК Сливен</a></li>
+      </ul>
+      <h3 style="font-weight:600">Какво означават статусите</h3>
+      <p><b>Ново</b> – публикувано, още не е потвърдено. <b>Потвърдено</b> – поне трима души са натиснали „И аз го виждам“ или е официално съобщение. <b>Решено</b> – авторът или модератор е отбелязал, че проблемът е отстранен. <b>Изтекло</b> – срокът е минал и публикацията е в архива. <b>Чака преглед</b> – оплакванията, изгубените животни и събитията се показват след одобрение от модератор.</p>
+      <p style="color:var(--mute);font-size:14px">Демо версия. Независим общностен проект, не е официален общински сайт.</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<style>
+#scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:none}
+#scrim.on{display:block}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(340px,86vw);background:var(--card);z-index:21;transform:translateX(-100%);transition:transform .22s;display:flex;flex-direction:column;box-shadow:4px 0 16px rgba(0,0,0,.25)}
+#drawer.on{transform:none}
+.dhead{display:flex;align-items:center;gap:16px;padding:22px 18px;background:var(--brand);color:#fff;text-align:left;width:100%}
+.av{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:26px;font-weight:500;flex:none;border:2px solid rgba(255,255,255,.6)}
+.dhead b{display:block;font-size:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhead span{font-size:14px;text-transform:uppercase;opacity:.9}
+.dnav{flex:1;overflow-y:auto;padding:6px 0}
+.dnav button{display:flex;align-items:center;gap:28px;width:100%;padding:13px 22px;font-size:17px;text-align:left}
+.dnav button svg,.dnav .dlink svg{color:var(--mute)}
+.dnav .dlink{display:flex;align-items:center;gap:28px;padding:13px 22px;font-size:17px;color:inherit;text-decoration:none}
+.dnav button.on{background:var(--brand-soft);color:var(--brand)}
+.dnav button.on svg{color:var(--brand)}
+.dnav hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.dnav .cnt{margin-left:auto;background:#d93025;color:#fff;border-radius:11px;padding:0 8px;font-size:13px}
+.dnew{display:flex;align-items:center;gap:26px;padding:18px 22px;background:var(--brand-soft);font-size:17px;text-align:left;width:100%}
+.dnew svg{color:var(--brand)}
+</style>
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Меню">
+  <button class="dhead" id="dHead"><div class="av" id="dAv">?</div><div style="flex:1"><b id="dName">Гост</b><span id="dCount">0 публикации</span></div><svg class="i" viewBox="0 0 24 24"><path d="m12 4-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button>
+  <nav class="dnav">
+    <button data-go="explore"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm2.2 12.2L6 18l3.8-8.2L18 6z"/></svg>Изследвай</button>
+    <button data-go="mine"><svg class="i" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>Мои публикации</button>
+    <button data-go="activity"><svg class="i" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1.1a4.2 4.2 0 0 1 2.1 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>Активност</button>
+    <button data-go="pending" id="navPending" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.6 3.8 10.7 9 12 5.2-1.3 9-6.4 9-12V5zm-2 16-4-4 1.4-1.4 2.6 2.6 6.6-6.6L18 9z"/></svg>За преглед<span class="cnt" id="pendCnt" hidden></span></button>
+    <hr>
+    <a href="./index.html" id="navHome" hidden class="dlink"><svg class="i" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>За „Сливен наблизо“</a>
+    <button data-go="rules"><svg class="i" viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12z"/></svg>Правила и помощ</button>
+  </nav>
+  <button class="dnew" id="dNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4z"/></svg>Нова публикация</button>
+</aside>
+
+<style>
+.layer{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column}
+.layer.on{display:flex}
+.body{flex:1;overflow-y:auto}
+.sect{background:var(--card);border-bottom:1px solid var(--line);padding:6px 20px 14px;margin-bottom:10px}
+.sect h3{margin:12px 0 6px;font-size:15px;font-weight:400;color:var(--mute)}
+.ck{display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:12px;font-size:17px;cursor:pointer}
+.ck input{width:24px;height:24px;accent-color:var(--brand);flex:none}
+.catpick{display:flex;gap:6px;overflow-x:auto;padding:12px 14px;background:var(--line);scrollbar-width:none}
+.catpick button{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;padding:6px 2px;border-radius:12px;opacity:.5}
+.catpick button.on{opacity:1;background:var(--card)}
+.catpick .dot{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.catpick .dot i{font-size:21px}
+.go{position:sticky;bottom:0;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
+.btn{display:block;width:100%;height:50px;border-radius:25px;background:var(--brand);color:#fff;font-size:18px;font-weight:500}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.btn:disabled{opacity:.5}
+.reset{font-size:15px;font-weight:500;color:var(--mute);text-transform:uppercase;padding:0 14px;height:48px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+.seg button{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.fld{display:block;margin:10px 0}
+.fld span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.fld input,.fld textarea,.fld select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.fld textarea{min-height:96px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+
+<!-- ФИЛТРИ -->
+<div class="layer" id="L-filters">
+  <header class="bar"><button class="ib" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><h1>Филтри</h1><button class="reset" id="fReset">Нулирай</button></header>
+  <div class="body">
+    <div class="catpick" id="fCats"></div>
+    <div class="sect">
+      <label class="ck">Показвай само моите публикации<input type="checkbox" id="fMine"></label>
+      <label class="ck">Скрий моите публикации<input type="checkbox" id="fHideMine"></label>
+    </div>
+    <div class="sect"><h3>Статус</h3>
+      <label class="ck">Потвърдено<input type="checkbox" id="fConf"></label>
+      <label class="ck">Ново, непотвърдено<input type="checkbox" id="fNew"></label>
+      <label class="ck">Решено<input type="checkbox" id="fRes"></label>
+      <label class="ck">Изтекло (архив)<input type="checkbox" id="fExp"></label>
+    </div>
+    <div class="sect"><h3>Съдържание и източник</h3>
+      <label class="ck">Има снимка<input type="checkbox" id="fPhoto"></label>
+      <label class="ck">Само от ВиК, ЕВН и общината<input type="checkbox" id="fOfficial"></label>
+    </div>
+    <div class="sect"><h3>Публикувано</h3><div class="seg" id="fDate"></div></div>
+    <div class="sect"><h3>Сортиране по</h3><div class="seg" id="fSort"></div></div>
+  </div>
+  <div class="go"><button class="btn" id="fApply">Приложи филтрите</button></div>
+</div>
+
+<style>
+.dhd{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--bg);color:var(--mute)}
+
+.dhd .who{flex:1;color:var(--ink)}
+.hero{position:relative;height:min(46vh,420px);background:var(--line)}
+.hero img,.hero .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .art i{font-size:clamp(48px,14vw,110px)}
+.tname{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.tname .dot{width:46px;height:46px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.tname .dot i{font-size:21px}
+.tname b{display:block;font-size:20px;font-weight:400;line-height:1.25}
+.tname span{color:var(--mute);font-size:15px}
+.tname .pill{color:#fff;font-size:12.5px}
+.tabs3{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.tabs3 button{flex:1;height:52px;display:grid;place-items:center;color:var(--mute);border-bottom:3px solid transparent}
+.tabs3 button.on{color:var(--brand);border-bottom-color:var(--brand)}
+.minimap{height:220px;border-radius:6px;overflow:hidden;border:1px solid var(--line);position:relative;cursor:pointer}
+.loclbl{position:absolute;left:10px;right:10px;bottom:10px;background:var(--card);padding:8px 12px;font-size:15px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:2;pointer-events:none}
+.track{position:relative;margin:30px 10px 34px;height:4px;background:var(--line)}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--brand)}
+.track .st{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--line);background:var(--card);display:grid;place-items:center}
+.track .st.on{border-color:var(--brand);color:var(--brand)}
+.track .st svg{width:16px;height:16px;fill:currentColor}
+.track .lb{position:absolute;top:22px;font-size:14px;white-space:nowrap;color:var(--mute)}
+.track .lb.on{color:var(--brand);font-weight:500}
+.kv{width:100%;border-collapse:collapse;font-size:15.5px}
+.kv td{padding:11px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.kv td:first-child{color:var(--mute);width:40%}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.acts .btn{flex:1 1 180px;width:auto;height:46px;font-size:16px}
+.cmt{padding:12px 0;border-bottom:1px solid var(--line)}
+.cmt .h{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.cmt .h b{color:var(--ink);font-weight:500}
+.cmt.off{background:var(--brand-soft);margin:0 -20px;padding:12px 20px;border-left:4px solid var(--brand)}
+.tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:10px;background:var(--brand);color:#fff}
+.cmt p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{background:light-dark(#fff4e5,#3a2a12);border:1px solid light-dark(#f5c77e,#6b4b1c);border-radius:8px;padding:10px 12px;font-size:14.5px;margin:12px 0}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;margin:12px 0}
+</style>
+<!-- ПУБЛИКАЦИЯ -->
+<div class="layer" id="L-post">
+  <header class="bar"><button class="ib" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><h1>Публикация</h1><button class="ib" id="pCopy" aria-label="Копирай връзка"><svg class="i" viewBox="0 0 24 24"><path d="M18 16a3 3 0 0 0-2 .8L8.9 12.7a3 3 0 0 0 0-1.4L16 7.2a3 3 0 1 0-1-2.2v.7L8 9.8a3 3 0 1 0 0 4.4l7.1 4.2-.1.6a3 3 0 1 0 3-3z"/></svg></button></header>
+  <div class="body" id="pBody"></div>
+</div>
+
+<!-- КАРТА НА ЦЯЛ ЕКРАН -->
+<div class="layer" id="L-loc">
+  <header class="bar"><button class="ib" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><h1>Местоположение</h1></header>
+  <div id="locInfo" style="padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line);font-size:15px"></div>
+  <div id="locMap" style="flex:1;position:relative"></div>
+</div>
+
+<style>
+#sheetNew{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:18px 18px 0 0;padding:22px 10px 26px;display:none;justify-content:center;gap:clamp(8px,4vw,40px);box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+#sheetNew.on{display:flex}
+#sheetNew button,#sheetNew label{display:flex;flex-direction:column;align-items:center;gap:10px;width:108px;font-size:15px;text-align:center;cursor:pointer}
+#sheetNew .c{width:72px;height:72px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+#sheetNew .c svg{width:30px;height:30px;fill:currentColor}
+#scrim2{position:fixed;inset:0;background:var(--scrim);z-index:40;display:none}
+#scrim2.on{display:block}
+#pickMap{height:300px;border-radius:8px;overflow:hidden;border:1px solid var(--line);position:relative}
+.photoPrev{position:relative;border-radius:8px;overflow:hidden;max-height:260px;background:var(--line);margin:10px 0}
+.photoPrev img{width:100%;max-height:260px;object-fit:cover;display:block}
+.photoPrev button{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:16px;padding:4px 12px;font-size:14px}
+.err{color:#d93025;font-size:14.5px;min-height:20px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2b2d31;color:#fff;padding:12px 18px;border-radius:8px;z-index:60;font-size:15px;max-width:90vw;display:none}
+.toast.on{display:block}
+</style>
+<div id="scrim2"></div>
+<div id="sheetNew" role="dialog" aria-label="Нова публикация">
+  <button id="nNoPhoto"><span class="c"><svg viewBox="0 0 24 24"><path d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></span>Без снимка</button>
+  <label><span class="c" style="color:var(--brand)"><svg viewBox="0 0 24 24"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>Снимай<input type="file" accept="image/*" capture="environment" id="nCam" hidden></label>
+  <label><span class="c"><svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z"/></svg></span>Избери изображение<input type="file" accept="image/*" id="nPick" hidden></label>
+</div>
+
+<!-- НОВА ПУБЛИКАЦИЯ -->
+<div class="layer" id="L-new">
+  <header class="bar"><button class="ib" data-close aria-label="Затвори"><svg class="i" viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button><h1>Нова публикация</h1></header>
+  <div class="body">
+    <div class="catpick" id="nCats"></div>
+    <div class="sect">
+      <div id="nCatHint" style="font-size:14.5px;color:var(--mute);margin-top:10px"></div>
+      <div id="nPhotoBox"></div>
+      <label class="fld"><span>Заглавие</span><input id="nTitle" maxlength="90" placeholder="Например: Няма вода в блока"></label>
+      <label class="fld"><span>Описание</span><textarea id="nBody" maxlength="1500" placeholder="Какво, кога, от колко време. Без имена и телефони."></textarea></label>
+      <div class="two">
+        <label class="fld"><span>Адрес или ориентир</span><input id="nAddr" maxlength="255" placeholder="ул., близо до…"></label>
+        <label class="fld"><span>Квартал</span><input id="nHood" maxlength="100" list="hoods" placeholder="по желание"></label>
+      </div>
+      <datalist id="hoods"><option>Център</option><option>Дружба</option><option>Клуцохор</option><option>Комлука</option><option>Ново село</option><option>Република</option><option>Колю Фичето</option><option>Слънчев бряг</option><option>Даме Груев</option><option>Сини камъни</option></datalist>
+      <div class="two" id="nTimes">
+        <label class="fld"><span>Начало</span><input type="datetime-local" id="nStart"></label>
+        <label class="fld"><span>Край (изтича тогава)</span><input type="datetime-local" id="nEnd"></label>
+      </div>
+      <div id="nSrcBox" hidden>
+        <div class="two">
+          <label class="fld"><span>Източник</span><select id="nSource"><option value="citizen">Гражданин</option><option value="vik">ВиК Сливен</option><option value="evn">ЕВН</option><option value="municipality">Община Сливен</option><option value="other">Друг</option></select></label>
+          <label class="fld"><span>Име на източника</span><input id="nSrcName" maxlength="150" placeholder="по желание"></label>
+        </div>
+        <label class="fld"><span>Връзка към оригиналното съобщение</span><input id="nSrc" type="url" placeholder="https://"></label>
+      </div>
+    </div>
+    <div class="sect">
+      <h3 id="nLocHint">Натиснете върху картата, за да отбележите мястото</h3>
+      <div id="pickMap"></div>
+      <div class="seg" id="nLineTools" hidden style="margin-top:8px"><button id="nUndo">Върни последната точка</button><button id="nClear">Изчисти линията</button></div>
+    </div>
+    <div class="sect" id="nWarn"></div>
+  </div>
+  <div class="go"><div class="err" id="nErr"></div><button class="btn" id="nSave">Публикувай</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/supercluster@8.0.1/dist/supercluster.min.js"></script>
+<script>
+{
+/* ---------- настройки ---------- */
+// Когато дойде файлът с картата (sliven.pmtiles + style.json), тук се слага пътят до style.json.
+const MAP_STYLE_URL = null;
+const CENTER = [26.3225, 42.6824], ZOOM = 13.2;
+const LOCAL = !(window.claude && typeof window.claude.use === 'function');
+
+/* Разделите отговарят на таблицата categories в database/database-candidate.sql */
+const CATS = [
+  {id:'water',name:'Вода',full:'Спиране на вода',fa:'fa-solid fa-droplet',color:'#1a73e8',expiry:'end_date',days:null,mod:false,needEnd:true,hint:'Посочете района и до кога. Изчезва от картата в края на срока.'},
+  {id:'power',name:'Ток',full:'Спиране на ток',fa:'fa-solid fa-bolt',color:'#d99a00',expiry:'end_date',days:null,mod:false,needEnd:true,hint:'Посочете района и до кога. Изчезва от картата в края на срока.'},
+  {id:'roadworks',name:'Ремонти',full:'Ремонти и затворени пътища',fa:'fa-solid fa-road-barrier',color:'#e8710a',expiry:'end_date',days:14,mod:false,line:true,hint:'Начертайте затворения участък като линия по улицата. Без посочен край изтича след 14 дни.'},
+  {id:'issue',name:'Сигнали',full:'Сигнали за проблеми',fa:'fa-regular fa-message',color:'#d93025',expiry:'manual',days:null,mod:false,hint:'От счупена пейка до нерегламентирано сметище. Остава, докато бъде отбелязано като решено.'},
+  {id:'complaint',name:'Оплаквания',full:'Оплаквания и отговори от обекти',fa:'fa-solid fa-store',color:'#8e44ad',expiry:'activity',days:60,mod:true,hint:'Отбележете обекта. Пишете факти без обиди и имена на служители. Показва се след преглед; собственикът може да отговори.'},
+  {id:'pets',name:'Животни',full:'Изгубени и намерени животни',fa:'fa-solid fa-paw',color:'#2e8b57',expiry:'creation',days:30,mod:true,fuzzy:true,hint:'На картата се показва зона около 300 м, а не точният адрес. Без телефон: хората ще ви пишат в коментарите. Показва се след преглед.'},
+  {id:'question',name:'Въпроси',full:'Въпроси',fa:'fa-regular fa-circle-question',color:'#0f8f97',expiry:'activity',days:30,mod:false,hint:'Питайте съседите. Изтича 30 дни след последния отговор.'},
+  {id:'event',name:'Събития',full:'Събития',fa:'fa-regular fa-calendar',color:'#c2255c',expiry:'end_date',days:null,mod:true,needEnd:true,hint:'Култура, спорт и срещи. Посочете начало и край. Показва се след преглед и изчезва, когато мине.'}
+];
+const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
+const SOURCES = {citizen:'Гражданин',vik:'ВиК Сливен',evn:'ЕВН',municipality:'Община Сливен',other:'Друг източник'};
+const REASONS = {false_information:'Невярна информация',abuse:'Обиди или тормоз',personal_data:'Лични данни',spam:'Спам или реклама',defamation:'Клевета',unsafe:'Опасно съдържание',other:'Друго'};
+const glyph = id => `<i class="${id==='all'?'fa-solid fa-layer-group':(CAT[id]?.fa||'fa-solid fa-location-dot')}" aria-hidden="true"></i>`;
+const ICON = {
+  pin:'<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>',
+  cmt:'<svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>',
+  eye:'<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+  info:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+  chat:'<svg class="i" viewBox="0 0 24 24"><path d="M21 6h-2v9H6v2c0 .6.4 1 1 1h11l4 4V7c0-.6-.4-1-1-1zm-4 6V3c0-.6-.4-1-1-1H3c-.6 0-1 .4-1 1v14l4-4h10c.6 0 1-.4 1-1z"/></svg>',
+  star:'<svg class="i" viewBox="0 0 24 24"><path d="m12 17.3 6.2 3.7-1.6-7L22 9.2l-7.2-.6L12 2 9.2 8.6 2 9.2 7.4 14l-1.6 7z"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+  grid:'<svg class="i" viewBox="0 0 24 24"><path d="M4 4h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 10h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4zM4 16h4v4H4zm6 0h4v4h-4zm6 0h4v4h-4z"/></svg>',
+  list:'<svg class="i" viewBox="0 0 24 24"><path d="M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z"/></svg>'
+};
+
+/* ---------- помощни ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now = () => Date.now();
+const DAY = 864e5;
+const fmtDate = ms => new Date(ms).toLocaleDateString('bg-BG',{day:'numeric',month:'short'});
+const fmtFull = ms => ms ? new Date(ms).toLocaleString('bg-BG',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const rel = ms => { const m=Math.round((now()-ms)/6e4); if(m<1) return 'сега'; if(m<60) return `преди ${m} мин`; const h=Math.round(m/60); if(h<24) return `преди ${h} ч`; return fmtDate(ms); };
+const toLocalInput = ms => new Date(ms - new Date(ms).getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const lsGet = (k,d) => { try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),3400); };
+const safeId = s => String(s||'').replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,120);
+const art = p => p.photo && /^data:image\//.test(p.photo) ? `<img src="${esc(p.photo)}" alt="">` : `<div class="art" style="background:${CAT[p.category]?.color||'#888'}">${glyph(p.category)}</div>`;
+
+/* ---------- локален режим (когато страницата е отворена от хранилището, без сървър) ---------- */
+function localDB(){
+  const KEY='sn-local-db';
+  let store = lsGet(KEY,null);
+  if(!store || typeof store!=='object'){ store={}; seedLocal(store); lsSet(KEY,store); }
+  const subs=[];
+  const save=()=>{ if(!lsSet(KEY,store)) toast('Браузърът няма място за още данни. Публикацията е само до затваряне на страницата.'); subs.forEach(f=>f()); };
+  const snap=k=>({id:k.split('/').pop(),exists:true,data:()=>store[k],metadata:{fromCache:false,hasPendingWrites:false}});
+  const coll=path=>({
+    orderBy(){ return this; }, limit(){ return this; },
+    onSnapshot(next){ const run=()=>{ const n=path.split('/').length+1; next({docs:Object.keys(store).filter(k=>k.startsWith(path+'/')&&k.split('/').length===n).map(snap),metadata:{fromCache:false}}); }; subs.push(run); setTimeout(run,0); return ()=>{}; },
+    doc(id){ return dref(path+'/'+(id||('l'+now().toString(36)+Math.random().toString(36).slice(2,7)))); },
+    async add(d){ const r=this.doc(); await r.set(d); return r; }
+  });
+  const dref=p=>({id:p.split('/').pop(),
+    async set(d){ store[p]=JSON.parse(JSON.stringify(d)); save(); },
+    async update(d){ if(!store[p]) throw {code:'invalid_argument'}; Object.assign(store[p],JSON.parse(JSON.stringify(d))); save(); },
+    async delete(){ delete store[p]; save(); }});
+  return {collection:coll,doc:dref};
+}
+function seedLocal(store){
+  const t=now(), H=36e5;
+  const S=[
+    ['water','Спиране на водата в кв. „Дружба“','Авариен ремонт на водопровод. Водата ще бъде спряна до 16:00 ч.','кв. „Дружба“','Дружба',42.6745,26.3408,null,t-2*H,t+5*H,'vik','active'],
+    ['power','Планирано спиране на тока','Ремонт на електропровод. Без ток от 9:00 до 15:00 ч.','ул. „Радой Ралин“','Център',42.6812,26.3335,null,t-H,t+4*H,'evn','active'],
+    ['roadworks','Затворен участък за ремонт на настилката','Движението се пренасочва по съседните улици.','бул. „Бургаско шосе“','',42.677,26.333,[[26.329,42.679],[26.333,42.677],[26.3372,42.6752]],t-DAY,t+4*DAY,'citizen','active'],
+    ['issue','Дълбока дупка на пешеходната пътека','Опасно е вечер, няма осветление наблизо.','ул. „Хаджи Димитър“','Център',42.6838,26.3188,null,null,null,'citizen','active'],
+    ['issue','Не свети уличното осветление','Три лампи подред не светят от седмица.','кв. „Клуцохор“','Клуцохор',42.6873,26.3052,null,null,null,'citizen','resolved'],
+    ['complaint','Хлябът се продава след срока на годност','Купих хляб с изтекъл срок. Касиерката го смени, но проблемът се повтаря.','Магазин в центъра (примерен обект)','Център',42.6828,26.3241,null,null,null,'citizen','active'],
+    ['pets','Изгубено куче, бяло с кафяво петно','Малко куче, отговаря на името Бони. Изгубено около парка.','Градската градина','Център',42.6795,26.329,null,null,null,'citizen','active'],
+    ['question','Кога се събират едрогабаритните отпадъци?','Някой знае ли дали има график за нашия квартал?','кв. „Сини камъни“','Сини камъни',42.6905,26.329,null,null,null,'citizen','active'],
+    ['event','Почистване на поречието на реката','Събираме се в 10:00 ч. Носете ръкавици.','Начало при моста','',42.676,26.314,null,t+2*DAY,t+2*DAY+3*H,'citizen','active'],
+    ['event','Коледен базар в центъра','Ръчно изработени подаръци от ученици.','пл. „Хаджи Димитър“','Център',42.6822,26.3222,null,t+DAY,t+DAY+8*H,'citizen','pending']
+  ];
+  S.forEach((r,i)=>{ const c=t-(S.length-i)*40*6e4;
+    store['posts/sample'+String(i+1).padStart(2,'0')]={category:r[0],title:r[1],body:r[2],address:r[3],neighborhood:r[4],lat:r[5],lng:r[6],line:r[7],starts_at:r[8],ends_at:r[9],photo:null,author_id:'sample',source:r[10],source_name:'',source_url:'',status:r[11],moderation_note:'',created_at:c,last_activity_at:c,sample:true}; });
+}
+
+/* ---------- състояние ---------- */
+let db=null, user=null, me=null, canMod=false, canWrite=true;
+let posts=[], comments=[], confirms=[], reports=[];
+const names = {sample:'Примерна публикация'};
+const F0 = {cats:[], mine:false, hideMine:false, conf:true, neu:true, res:false, exp:false, photo:false, official:false, date:'any', sort:'new'};
+let F = {...F0, ...lsGet('sn-filter',{})}; F.cats = Array.isArray(F.cats)?F.cats.filter(c=>CAT[c]):[];
+let chip = 'all', q = '', exploreView = lsGet('sn-view','map'), exploreTab='posts', mineView='grid', mineTab='posts';
+let following = new Set(lsGet('sn-follow',[]));
+
+const lastAct = p => Math.max(p.last_activity_at||0, p.created_at||0, ...comments.filter(c=>c.post_id===p.id).map(c=>c.created_at||0));
+function endOf(p){
+  const c=CAT[p.category]; if(!c) return null;
+  if(c.expiry==='end_date') return p.ends_at || (c.days ? (p.starts_at||p.created_at)+c.days*DAY : null);
+  if(c.expiry==='creation') return p.created_at + c.days*DAY;
+  if(c.expiry==='activity') return lastAct(p) + c.days*DAY;
+  return null;
+}
+const nConf = p => confirms.filter(c=>c.post_id===p.id).length;
+const nCmt = p => comments.filter(c=>c.post_id===p.id).length;
+function stateOf(p){
+  if(['hidden','pending','rejected','resolved','draft'].includes(p.status)) return p.status;
+  const e=endOf(p); if(p.status==='expired' || (e && e<now())) return 'expired';
+  if(p.source!=='citizen' || nConf(p)>=3) return 'confirmed';
+  return 'new';
+}
+const STATE = {new:['Ново','#5d6b63'],confirmed:['Потвърдено','#246B50'],resolved:['Решено','#1a5fa8'],expired:['Изтекло','#848d88'],pending:['Чака преглед','#c26a00'],hidden:['Скрито','#c5221f'],rejected:['Отхвърлено','#c5221f'],draft:['Чернова','#848d88']};
+const visibleTo = p => !['pending','hidden','rejected','draft'].includes(p.status) || canMod || (me && p.author_id===me);
+
+function filtered({mineOnly=false, ignoreChip=false}={}){
+  const cats = !ignoreChip && chip!=='all' ? [chip] : F.cats;
+  const t = q.trim().toLowerCase();
+  const out = posts.filter(p => {
+    if(!visibleTo(p)) return false;
+    if(mineOnly) return me && p.author_id===me;
+    const s = stateOf(p);
+    if(cats.length && !cats.includes(p.category)) return false;
+    if(F.mine && p.author_id!==me) return false;
+    if(F.hideMine && p.author_id===me) return false;
+    if((s==='confirmed'&&!F.conf)||(s==='new'&&!F.neu)||(s==='resolved'&&!F.res)||(s==='expired'&&!F.exp)) return false;
+    if(['pending','hidden','rejected','draft'].includes(s) && !F.neu) return false;
+    if(F.photo && !p.photo) return false;
+    if(F.official && p.source==='citizen') return false;
+    if(F.date!=='any'){ const lim={day:DAY,week:7*DAY,month:30*DAY}[F.date]; if(now()-p.created_at>lim) return false; }
+    if(t && !`${p.title} ${p.body} ${p.address} ${p.neighborhood}`.toLowerCase().includes(t)) return false;
+    return true;
+  });
+  const key = {new:p=>-p.created_at, conf:p=>-nConf(p), cmt:p=>-nCmt(p), end:p=>endOf(p)||9e15}[F.sort] || (p=>-p.created_at);
+  return out.sort((a,b)=>key(a)-key(b));
+}
+
+/* ---------- плочки и редове ---------- */
+const tileHTML = p => { const s=stateOf(p); return `<button class="tile" data-post="${esc(p.id)}">${art(p)}<span class="badge" style="background:${STATE[s][1]}">${STATE[s][0]}</span><span class="cap">${esc(p.title)}</span></button>`; };
+const rowHTML = p => { const s=stateOf(p), c=nCmt(p), k=nConf(p);
+  return `<button class="row" data-post="${esc(p.id)}"><span class="thumb">${art(p)}</span><span class="mid"><span class="t">${esc(p.title)}</span><span class="a">${ICON.pin}${esc(p.address||p.neighborhood||CAT[p.category].full)}</span><span class="a"><span class="pill" style="background:${CAT[p.category].color}">${CAT[p.category].name}</span><span class="pill" style="background:${STATE[s][1]}">${STATE[s][0]}</span></span></span><span class="r">${rel(p.created_at)}<i>${c?`<span>${ICON.cmt}${c}</span>`:''}<span title="Потвърждения">${ICON.eye}${k}</span></i></span></button>`; };
+const emptyHTML = t => `<div class="empty">${t}</div>`;
+
+/* ---------- екрани ---------- */
+let screen='explore';
+const SCREENS=['explore','mine','activity','pending','rules'];
+function go(name){
+  screen=name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
+  document.querySelectorAll('.dnav button').forEach(b=>b.classList.toggle('on', b.dataset.go===name));
+  const T={explore:['Изследвай','Целият Сливен'],mine:['Мои публикации',''],activity:['Активност',''],pending:['За преглед',''],rules:['Правила и помощ','']}[name];
+  $('#title').innerHTML = `${esc(T[0])} ${T[1]?`<small>${esc(T[1])}</small>`:''}`;
+  $('#stats').hidden = !(name==='explore'||name==='mine');
+  $('#chips').hidden = name!=='explore';
+  $('#filterBtn').hidden = name!=='explore';
+  $('#searchBtn').hidden = !(name==='explore'||name==='mine');
+  $('#viewBtn').hidden = name!=='mine';
+  if(!(name==='explore'||name==='mine')) $('#searchRow').hidden=true;
+  closeDrawer();
+  if(location.hash.slice(1)!==name){ try{ history.replaceState(null,'','#'+name); }catch(e){} }
+  render();
+  if(name==='explore' && map) setTimeout(()=>map.resize(),30);
+}
+
+function renderStats(){
+  const el=$('#stats');
+  if(screen==='explore'){
+    const list=filtered();
+    el.innerHTML = [['posts',list.length,'Публикации'],['cats',new Set(list.map(p=>p.category)).size,'Раздели'],['people',new Set(list.map(p=>p.author_id)).size,'Автори']].map(([k,n,l])=>`<button data-tab="${k}" class="${exploreTab===k?'on':''}"><b>${n}</b><span>${l}</span></button>`).join('');
+  } else if(screen==='mine'){
+    const list=filtered({mineOnly:true});
+    el.innerHTML = [['posts',list.length,'Публикации'],['cats',new Set(list.map(p=>p.category)).size,'Раздели'],['conf',confirms.filter(c=>c.user_id===me).length,'Потвърдих']].map(([k,n,l])=>`<button data-tab="${k}" class="${mineTab===k?'on':''}"><b>${n}</b><span>${l}</span></button>`).join('');
+  }
+}
+$('#stats').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; if(screen==='explore') exploreTab=b.dataset.tab; else mineTab=b.dataset.tab; render(); });
+
+function renderChips(){
+  const counts={}; filtered({ignoreChip:true}).forEach(p=>counts[p.category]=(counts[p.category]||0)+1);
+  $('#chips').innerHTML = `<button class="chip ${chip==='all'?'on':''}" data-chip="all"><span class="dot" style="background:var(--brand)">${glyph('all')}</span>Общи</button>` +
+    CATS.map(c=>`<button class="chip ${chip===c.id?'on':''}" data-chip="${c.id}"><span class="dot" style="background:${c.color}">${glyph(c.id)}</span>${c.name}${counts[c.id]?` · ${counts[c.id]}`:''}</button>`).join('');
+}
+$('#chips').addEventListener('click',e=>{ const b=e.target.closest('[data-chip]'); if(!b) return; chip=b.dataset.chip; exploreTab='posts'; render(); });
+
+function renderExplore(){
+  const list=filtered();
+  const ids=['exploreMapView','exploreGrid','exploreList','exploreCats','explorePeople'];
+  const show = id => ids.forEach(x=>{ $('#'+x).hidden = x!==id; });
+  $('#toggle').hidden = exploreTab!=='posts';
+  $('#toggle').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===exploreView));
+  if(exploreTab==='cats'){
+    show('exploreCats');
+    const all=filtered({ignoreChip:true}); const max=Math.max(1,...CATS.map(c=>all.filter(p=>p.category===c.id).length));
+    $('#exploreCats').innerHTML = CATS.map(c=>{ const n=all.filter(p=>p.category===c.id).length; return `<button class="row" data-chip="${c.id}"><span class="thumb"><span class="art" style="background:${c.color}">${glyph(c.id)}</span></span><span class="mid"><span class="t">${c.full}</span><span class="bar2" style="background:${c.color};width:${Math.max(2,n/max*100)}%"></span></span><span class="r"><b class="big">${n}</b></span></button>`; }).join('');
+    return;
+  }
+  if(exploreTab==='people'){
+    show('explorePeople');
+    const by={}; list.forEach(p=>by[p.author_id]=(by[p.author_id]||0)+1);
+    const ids2=Object.keys(by).sort((a,b)=>by[b]-by[a]);
+    $('#explorePeople').innerHTML = ids2.length ? ids2.map(id=>`<div class="row"><span class="av sm">${esc((names[id]||'?')[0].toUpperCase())}</span><span class="mid"><span class="t">${esc(names[id]||'Гражданин')}</span></span><span class="r"><b class="big">${by[id]}</b>публикации</span></div>`).join('') : emptyHTML('Все още няма автори с тези филтри.');
+    resolveNames(ids2);
+    return;
+  }
+  if(exploreView==='grid'){ show('exploreGrid'); $('#exploreGrid').innerHTML = list.length ? list.map(tileHTML).join('') : emptyHTML(emptyText()); }
+  else if(exploreView==='list'){ show('exploreList'); $('#exploreList').innerHTML = list.length ? list.map(rowHTML).join('') : emptyHTML(emptyText()); }
+  else { show('exploreMapView'); renderMap(list); }
+}
+function emptyText(){ return !db ? 'Публикациите се зареждат. Ако не се появят, влезте в профила си.' : 'Няма публикации с тези филтри. Изберете „Общи“ или нулирайте филтрите.'; }
+
+function renderSide(list){
+  const html = list.length ? list.map(rowHTML).join('') : emptyHTML(emptyText());
+  $('#side').innerHTML = html; $('#sheetList').innerHTML = html;
+  $('#sheetCount').textContent = `${list.length} ${list.length===1?'публикация':'публикации'} · ${chip==='all'?'Общи':CAT[chip].full}`;
+}
+
+function renderMine(){
+  const list=filtered({mineOnly:true});
+  ['mineGrid','mineList','mineCats','mineConfirms'].forEach(x=>$('#'+x).hidden=true);
+  $('#viewBtn').innerHTML = mineView==='grid'?ICON.list:ICON.grid;
+  if(!me){ $('#mineGrid').hidden=false; $('#mineGrid').innerHTML=emptyHTML('Влезте в профила си, за да виждате своите публикации.'); return; }
+  if(mineTab==='posts'){
+    const el = mineView==='grid'?$('#mineGrid'):$('#mineList'); el.hidden=false;
+    el.innerHTML = list.length ? list.map(mineView==='grid'?tileHTML:rowHTML).join('') : emptyHTML('Още нямате публикации. Натиснете „+“, за да добавите първата.');
+  } else if(mineTab==='cats'){
+    $('#mineCats').hidden=false;
+    $('#mineCats').innerHTML = CATS.filter(c=>list.some(p=>p.category===c.id)).map(c=>`<div class="row"><span class="thumb"><span class="art" style="background:${c.color}">${glyph(c.id)}</span></span><span class="mid"><span class="t">${c.full}</span></span><span class="r"><b class="big">${list.filter(p=>p.category===c.id).length}</b></span></div>`).join('') || emptyHTML('Още нямате публикации.');
+  } else {
+    $('#mineConfirms').hidden=false;
+    const ids=new Set(confirms.filter(c=>c.user_id===me).map(c=>c.post_id));
+    const l=posts.filter(p=>ids.has(p.id));
+    $('#mineConfirms').innerHTML = l.length ? l.map(rowHTML).join('') : emptyHTML('Когато натиснете „И аз го виждам“ на чужда публикация, тя ще се появи тук.');
+  }
+}
+
+function renderActivity(){
+  if(!me){ $('#activityList').innerHTML=emptyHTML('Влезте в профила си, за да виждате активността.'); return; }
+  const mine=new Set(posts.filter(p=>p.author_id===me).map(p=>p.id));
+  const items=[...comments.filter(c=>(mine.has(c.post_id)||following.has(c.post_id)) && c.author_id!==me).map(c=>({...c,kind:'c',who:c.author_id})),
+               ...confirms.filter(c=>mine.has(c.post_id) && c.user_id!==me).map(c=>({...c,kind:'k',who:c.user_id}))].sort((a,b)=>b.created_at-a.created_at).slice(0,100);
+  resolveNames(items.map(i=>i.who));
+  $('#activityList').innerHTML = items.length ? items.map(i=>{ const p=posts.find(x=>x.id===i.post_id); if(!p) return '';
+    return `<button class="row" data-post="${esc(p.id)}"><span class="thumb">${art(p)}</span><span class="mid"><span class="t">${esc(names[i.who]||'Гражданин')} ${i.kind==='c'?(i.business_id?'отговори от името на обекта':'коментира'):'потвърди'}</span><span class="a">${esc(i.kind==='c'?i.body:p.title)}</span></span><span class="r">${rel(i.created_at)}</span></button>`; }).join('') : emptyHTML('Тук ще виждате коментари и потвърждения по вашите публикации и по тези, които следите.');
+}
+
+function renderPending(){
+  const l=posts.filter(p=>p.status==='pending').sort((a,b)=>a.created_at-b.created_at);
+  const r=reports.filter(x=>x.status==='pending').sort((a,b)=>a.created_at-b.created_at);
+  const n=l.length+r.length; $('#pendCnt').hidden=!n; $('#pendCnt').textContent=n;
+  if(screen!=='pending') return;
+  $('#pendingList').innerHTML = `<h3 class="lh">Публикации, чакащи одобрение · ${l.length}</h3>` + (l.length ? l.map(rowHTML).join('') : emptyHTML('Няма чакащи публикации.')) +
+    `<h3 class="lh">Доклади за нередност · ${r.length}</h3>` + (r.length ? r.map(x=>{ const p=posts.find(y=>y.id===x.post_id); return `<div class="row rep"><span class="mid"><span class="t">${esc(REASONS[x.reason]||x.reason)}</span><span class="a">${esc(p?p.title:'Изтрита публикация')}</span>${x.details?`<span class="a">„${esc(x.details)}“</span>`:''}</span><span class="r">${rel(x.created_at)}${p?`<button class="lnk" data-post="${esc(p.id)}">Отвори</button>`:''}<button class="lnk" data-rep="${esc(x.id)}" data-act="dismissed">Отхвърли</button></span></div>`; }).join('') : emptyHTML('Няма нови доклади.'));
+}
+$('#pendingList').addEventListener('click',e=>{ const b=e.target.closest('[data-rep]'); if(!b) return; e.stopPropagation(); safeWrite(()=>db.doc('reports/'+b.dataset.rep).update({status:b.dataset.act,reviewed_by:me,reviewed_at:now()}),'Докладът е отхвърлен'); });
+
+function render(){
+  renderStats();
+  if(screen==='explore'){ renderChips(); renderExplore(); }
+  else if(screen==='mine') renderMine();
+  else if(screen==='activity') renderActivity();
+  renderPending();
+  const mineN=posts.filter(p=>me&&p.author_id===me).length;
+  $('#dCount').textContent = `${mineN} ${mineN===1?'публикация':'публикации'}`;
+  if($('#L-post').classList.contains('on') && openPostId) renderPost(openPostId, true);
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-post]'); if(b) openPost(b.dataset.post); });
+document.addEventListener('click',e=>{ const b=e.target.closest('#exploreCats [data-chip]'); if(b){ chip=b.dataset.chip; exploreTab='posts'; render(); } });
+
+/* ---------- карта ---------- */
+function gridGeo(){
+  const f=[]; const [x0,y0,x1,y1]=[26.22,42.62,26.43,42.75];
+  for(let x=x0;x<=x1+1e-9;x+=0.01) f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[x,y0],[x,y1]]}});
+  for(let y=y0;y<=y1+1e-9;y+=0.01) f.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[[x0,y],[x1,y]]}});
+  return {type:'FeatureCollection',features:f};
+}
+function isDark(){ const t=document.documentElement.dataset.theme; return t==='dark' || (t!=='light' && matchMedia('(prefers-color-scheme: dark)').matches); }
+function baseStyle(){
+  const d=isDark();
+  return {version:8,sources:{grid:{type:'geojson',data:gridGeo()}},layers:[
+    {id:'bg',type:'background',paint:{'background-color':d?'#18201b':'#eef1ec'}},
+    {id:'grid',type:'line',source:'grid',paint:{'line-color':d?'#26302a':'#d8dfd6','line-width':1}}]};
+}
+function addOverlays(m){
+  m.addSource('lines',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  m.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  m.addLayer({id:'zones-f',type:'fill',source:'zones',paint:{'fill-color':['get','color'],'fill-opacity':0.18}});
+  m.addLayer({id:'zones-l',type:'line',source:'zones',paint:{'line-color':['get','color'],'line-width':2}});
+  m.addLayer({id:'lines-casing',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':9}});
+  m.addLayer({id:'lines',type:'line',source:'lines',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','color'],'line-width':6,'line-dasharray':[2,1]}});
+}
+function circle(lng,lat,r){ const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*2*Math.PI; pts.push([lng+r/(111320*Math.cos(lat*Math.PI/180))*Math.cos(a), lat+r/110540*Math.sin(a)]); } return pts; }
+function makeMap(container, opts={}){
+  if(!window.maplibregl) return null;
+  const m = new maplibregl.Map({container, style: MAP_STYLE_URL || baseStyle(), center: opts.center||CENTER, zoom: opts.zoom||ZOOM, attributionControl:{compact:true}});
+  m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  return m;
+}
+function markerEl(cat, off){ const el=document.createElement('div'); el.className='mkw'; el.innerHTML=`<div class="mk${off?' off':''}" style="background:${CAT[cat]?.color||'#555'}"><span>${glyph(cat)}</span></div>`; return el; }
+
+let map=null, mapReady=false, markers=new Map(), clusterIdx=null, lastList=[];
+function initMap(){
+  if(map||!window.maplibregl) return;
+  map = makeMap('map'); if(!map) return;
+  if(MAP_STYLE_URL) $('#mapNote').hidden=true;
+  map.on('load',()=>{ addOverlays(map); mapReady=true; renderMap(lastList); });
+  map.on('moveend',()=>drawMarkers());
+  ['lines','zones-f'].forEach(l=>{ map.on('click',l,e=>{ const id=e.features?.[0]?.properties?.id; if(id) openPost(id); }); map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer'); map.on('mouseleave',l,()=>map.getCanvas().style.cursor=''); });
+}
+function renderMap(list){
+  lastList=list; renderSide(list);
+  if(!map){ initMap(); return; }
+  if(!mapReady) return;
+  map.getSource('lines').setData({type:'FeatureCollection',features:list.filter(p=>p.line&&p.line.length>1).map(p=>({type:'Feature',properties:{id:p.id,color:CAT[p.category].color},geometry:{type:'LineString',coordinates:p.line}}))});
+  map.getSource('zones').setData({type:'FeatureCollection',features:list.filter(p=>CAT[p.category]?.fuzzy).map(p=>({type:'Feature',properties:{id:p.id,color:CAT[p.category].color},geometry:{type:'Polygon',coordinates:[circle(p.lng,p.lat,300)]}}))});
+  if(window.Supercluster){
+    clusterIdx = new Supercluster({radius:56,maxZoom:17});
+    clusterIdx.load(list.map(p=>({type:'Feature',properties:{id:p.id},geometry:{type:'Point',coordinates:[p.lng,p.lat]}})));
+  }
+  resetMarkers(); drawMarkers();
+}
+function drawMarkers(){
+  if(!map||!mapReady) return;
+  const b=map.getBounds(), z=Math.round(map.getZoom());
+  const feats = clusterIdx ? clusterIdx.getClusters([b.getWest()-.02,b.getSouth()-.02,b.getEast()+.02,b.getNorth()+.02], z)
+                           : lastList.map(p=>({properties:{id:p.id},geometry:{coordinates:[p.lng,p.lat]}}));
+  const keep=new Set();
+  for(const f of feats){
+    const [lng,lat]=f.geometry.coordinates, pr=f.properties;
+    const key = pr.cluster ? 'c'+pr.cluster_id+'_'+z : 'p'+pr.id;
+    keep.add(key); if(markers.has(key)) continue;
+    let el;
+    if(pr.cluster){
+      el=document.createElement('div'); el.className='cl'; el.textContent=pr.point_count;
+      el.addEventListener('click',ev=>{ ev.stopPropagation(); map.easeTo({center:[lng,lat],zoom:Math.min(clusterIdx.getClusterExpansionZoom(pr.cluster_id),18)}); });
+    } else {
+      const p=posts.find(x=>x.id===pr.id); if(!p) continue;
+      const s=stateOf(p); el=markerEl(p.category, s==='expired'||s==='resolved'); el.title=p.title;
+      el.addEventListener('click',ev=>{ ev.stopPropagation(); openPost(p.id); });
+    }
+    markers.set(key, new maplibregl.Marker({element:el, anchor: pr.cluster?'center':'bottom', offset: pr.cluster?[0,0]:[0,-7]}).setLngLat([lng,lat]).addTo(map));
+  }
+  for(const [k,mk] of markers){ if(!keep.has(k)){ mk.remove(); markers.delete(k); } }
+}
+function resetMarkers(){ for(const mk of markers.values()) mk.remove(); markers.clear(); }
+
+/* ---------- изглед ---------- */
+$('#toggle').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; exploreView=b.dataset.v; lsSet('sn-view',exploreView); render(); if(exploreView==='map'&&map) setTimeout(()=>map.resize(),30); });
+$('#viewBtn').addEventListener('click',()=>{ mineView = mineView==='grid'?'list':'grid'; render(); });
+$('#sheetHead').addEventListener('click',()=>$('#sheet').classList.toggle('open'));
+$('#searchBtn').addEventListener('click',()=>{ const r=$('#searchRow'); r.hidden=!r.hidden; if(!r.hidden) $('#q').focus(); else { q=''; $('#q').value=''; render(); } });
+let qT; $('#q').addEventListener('input',e=>{ clearTimeout(qT); qT=setTimeout(()=>{ q=e.target.value; render(); },200); });
+
+/* ---------- меню ---------- */
+const openDrawer=()=>{ $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); };
+function closeDrawer(){ $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); }
+$('#menuBtn').addEventListener('click',openDrawer);
+$('#scrim').addEventListener('click',closeDrawer);
+document.querySelectorAll('.dnav [data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+$('#dHead').addEventListener('click',()=>go('mine'));
+$('#dNew').addEventListener('click',()=>{ closeDrawer(); startNew(); });
+
+/* ---------- слоеве ---------- */
+const stack=[];
+function openLayer(id){ $('#'+id).classList.add('on'); stack.push(id); }
+function closeLayer(){ const id=stack.pop(); if(!id) return; $('#'+id).classList.remove('on');
+  if(id==='L-post'){ openPostId=null; if(miniMap){ miniMap.remove(); miniMap=null; } }
+  if(id==='L-loc'&&locMap){ locMap.remove(); locMap=null; }
+  if(id==='L-new'&&pickMap){ pickMap.remove(); pickMap=null; pickMarker=null; } }
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeLayer));
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const dlg=document.querySelector('.dlg'); if(dlg){ dlg.remove(); return; } if($('#sheetNew').classList.contains('on')) closeSheetNew(); else if(stack.length) closeLayer(); else closeDrawer(); });
+
+/* ---------- филтри ---------- */
+const DATES=[['any','Без значение'],['day','Последните 24 ч'],['week','Последната седмица'],['month','Последния месец']];
+const SORTS=[['new','Най-нови'],['conf','Най-потвърждавани'],['cmt','Най-коментирани'],['end','Изтичат първо']];
+const FMAP=[['fMine','mine'],['fHideMine','hideMine'],['fConf','conf'],['fNew','neu'],['fRes','res'],['fExp','exp'],['fPhoto','photo'],['fOfficial','official']];
+let FD;
+function fillFilters(){
+  FD={...F,cats:[...F.cats]};
+  $('#fCats').innerHTML = CATS.map(c=>`<button data-c="${c.id}" class="${FD.cats.length===0||FD.cats.includes(c.id)?'on':''}"><span class="dot" style="background:${c.color}">${glyph(c.id)}</span>${c.name}</button>`).join('');
+  FMAP.forEach(([id,k])=>$('#'+id).checked=!!FD[k]);
+  $('#fDate').innerHTML = DATES.map(([k,l])=>`<button data-k="${k}" class="${FD.date===k?'on':''}">${l}</button>`).join('');
+  $('#fSort').innerHTML = SORTS.map(([k,l])=>`<button data-k="${k}" class="${FD.sort===k?'on':''}">${l}</button>`).join('');
+}
+$('#filterBtn').addEventListener('click',()=>{ fillFilters(); openLayer('L-filters'); });
+$('#fCats').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(!b) return;
+  const set = new Set(FD.cats.length?FD.cats:CATS.map(c=>c.id));
+  set.has(b.dataset.c)?set.delete(b.dataset.c):set.add(b.dataset.c);
+  FD.cats = set.size===CATS.length||set.size===0 ? [] : [...set];
+  $('#fCats').querySelectorAll('button').forEach(x=>x.classList.toggle('on', FD.cats.length===0||FD.cats.includes(x.dataset.c))); });
+$('#fDate').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(!b) return; FD.date=b.dataset.k; $('#fDate').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
+$('#fSort').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(!b) return; FD.sort=b.dataset.k; $('#fSort').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
+$('#fMine').addEventListener('change',e=>{ if(e.target.checked) $('#fHideMine').checked=false; });
+$('#fHideMine').addEventListener('change',e=>{ if(e.target.checked) $('#fMine').checked=false; });
+$('#fReset').addEventListener('click',()=>{ F={...F0,cats:[]}; fillFilters(); });
+$('#fApply').addEventListener('click',()=>{ FMAP.forEach(([id,k])=>FD[k]=$('#'+id).checked); F=FD; lsSet('sn-filter',F); chip='all'; closeLayer(); render(); });
+
+/* ---------- страница на публикация ---------- */
+let openPostId=null, postTab='info', miniMap=null, locMap=null;
+function openPost(id){ if(!posts.some(p=>p.id===id)) return; openPostId=id; postTab='info'; if(!$('#L-post').classList.contains('on')) openLayer('L-post'); renderPost(id); }
+function renderPost(id, soft=false){
+  const p=posts.find(x=>x.id===id); if(!p){ closeLayer(); return; }
+  const c=CAT[p.category], s=stateOf(p), k=nConf(p), iConf=confirms.some(x=>x.post_id===p.id&&x.user_id===me);
+  const cm=comments.filter(x=>x.post_id===p.id).sort((a,b)=>a.created_at-b.created_at);
+  resolveNames([p.author_id,...cm.map(x=>x.author_id)]);
+  const isAuthor = me && p.author_id===me;
+  const body=$('#pBody'); const scroll=body.scrollTop;
+  const closed=['expired','pending','hidden','rejected','draft'].includes(s);
+  const stepIdx = s==='resolved'?2 : s==='confirmed'?1 : 0;
+  const steps = [['Ново',0],['Потвърдено',50],['Решено',100]];
+  const stateText = {expired:'Срокът е изтекъл. Публикацията е в архива.',pending:'Модератор ще я прегледа, преди да стане видима за всички.',hidden:'Скрита от модератор.',rejected:'Отхвърлена от модератор.',draft:'Чернова.'}[s];
+  const infoTab = `
+    <div class="sect">
+      ${p.body?`<div class="txt">${esc(p.body)}</div>`:''}
+      ${p.category==='pets'?`<div class="warn">Никога не плащайте предварително и не давайте кодове от SMS на човек, който твърди, че е намерил животното. Попитайте го за белег, който не е описан тук.</div>`:''}
+      ${p.category==='complaint'?`<div class="warn">Оплакване от гражданин. Проверен представител на обекта може да отговори в коментарите.</div>`:''}
+      <h3>Местоположение</h3>
+      <div class="minimap" id="miniWrap"><div id="mini" style="position:absolute;inset:0"></div><div class="loclbl">${esc([p.address,p.neighborhood].filter(Boolean).join(' · ')||'Сливен')}${c.fuzzy?' · приблизителна зона':''}</div></div>
+      <h3 style="margin-top:22px">Достоверност</h3>
+      ${closed ? `<p><span class="pill" style="background:${STATE[s][1]}">${STATE[s][0]}</span>${stateText}${p.moderation_note?` Причина: ${esc(p.moderation_note)}`:''}</p>` : `
+      <div class="track"><div class="fill" style="width:${steps[stepIdx][1]}%"></div>${steps.map(([l,x],i)=>`<span class="st ${i<=stepIdx?'on':''}" style="left:${x}%">${i<=stepIdx?ICON.check:''}</span><span class="lb ${i===stepIdx?'on':''}" style="left:${x}%;transform:translateX(${i===0?'-15px':i===2?'calc(-100% + 15px)':'-50%'})">${l}</span>`).join('')}</div>`}
+      <div class="acts">
+        ${!isAuthor && !closed ? `<button class="btn ${iConf?'':'ghost'}" id="aConf">${iConf?'✓ Потвърдихте':'И аз го виждам'} · ${k}</button>`:''}
+        ${(isAuthor||canMod) && !closed && s!=='resolved' ? `<button class="btn ghost" id="aRes">Отбележи като решено</button>`:''}
+        ${(isAuthor||canMod) && s==='resolved' ? `<button class="btn ghost" id="aReopen">Отвори отново</button>`:''}
+      </div>
+      ${canMod ? `<div class="acts">${s==='pending'?`<button class="btn" id="aApprove">Одобри</button><button class="btn ghost" id="aReject">Отхвърли</button>`:''}${['hidden','rejected'].includes(s)?`<button class="btn ghost" id="aApprove">Покажи отново</button>`:''}${!['hidden','rejected','pending'].includes(s)?`<button class="btn ghost" id="aHide">Скрий</button>`:''}</div>`:''}
+      <div class="acts">${isAuthor||canMod ? `<button class="btn ghost danger" id="aDel">Изтрий публикацията</button>`:''}${!isAuthor && me ? `<button class="btn ghost" id="aReport">Докладвай нередност</button>`:''}</div>
+      <h3 style="margin-top:22px">Детайли</h3>
+      <table class="kv"><tbody>
+        <tr><td>Раздел</td><td>${c.full}</td></tr>
+        <tr><td>Статус</td><td>${STATE[s][0]}</td></tr>
+        ${p.neighborhood?`<tr><td>Квартал</td><td>${esc(p.neighborhood)}</td></tr>`:''}
+        <tr><td>Начало</td><td>${fmtFull(p.starts_at)}</td></tr>
+        <tr><td>Изтича</td><td>${endOf(p)?fmtFull(endOf(p)):'Когато бъде отбелязано като решено'}</td></tr>
+        <tr><td>Източник</td><td>${esc(p.source_name||SOURCES[p.source]||'Гражданин')}${p.source_url&&/^https:\/\//.test(p.source_url)?` · <a href="${esc(p.source_url)}">оригинал</a>`:''}</td></tr>
+        <tr><td>Потвърждения</td><td>${k}</td></tr>
+        <tr><td>Публикувано</td><td>${fmtFull(p.created_at)}</td></tr>
+        <tr><td>Координати</td><td>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</td></tr>
+      </tbody></table>
+      ${p.sample?`<p class="small">Примерна публикация за демонстрация.</p>`:''}
+    </div>`;
+  const cmtTab = `<div class="sect">${cm.length?cm.map(x=>`<div class="cmt ${x.business_id?'off':''}"><div class="h"><b>${esc(names[x.author_id]||'Гражданин')}</b>${x.business_id?'<span class="tag">Официален отговор на обекта</span>':''}<span style="margin-left:auto">${rel(x.created_at)}</span></div><p>${esc(x.body)}</p>${(canMod||x.author_id===me)?`<button data-delc="${esc(x.id)}" class="lnk">Изтрий</button>`:''}</div>`).join(''):`<p class="small">Още няма коментари.</p>`}
+      ${me && canWrite && !['hidden','rejected'].includes(s) ? `<label class="fld"><span>Вашият коментар</span><textarea id="cText" maxlength="800" placeholder="Без имена и телефони"></textarea></label>
+      ${p.category==='complaint'?`<label class="ck small2">Отговарям като проверен представител на обекта${canMod?'':' (само след проверка от модератор)'}<input type="checkbox" id="cOff" ${canMod?'':'disabled'}></label>`:''}
+      <button class="btn" id="cSend">Изпрати</button>` : !me ? `<p class="small">За да коментирате, влезте в профила си.</p>` : ''}</div>`;
+  const followTab = `<div class="sect"><p>Следените публикации се появяват в „Активност“, когато някой коментира.</p><button class="btn ${following.has(p.id)?'':'ghost'}" id="aFollow">${following.has(p.id)?'★ Следите тази публикация':'☆ Следи публикацията'}</button></div>`;
+  body.innerHTML = `
+    <div class="dhd"><span class="av sm">${esc((names[p.author_id]||'?')[0].toUpperCase())}</span><span class="who">${esc(names[p.author_id]||'Гражданин')}</span><span>${fmtDate(p.created_at)} · ${new Date(p.created_at).toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'})}</span></div>
+    <div class="hero">${art(p)}</div>
+    <div class="tname"><span class="dot" style="background:${c.color}">${glyph(p.category)}</span><span style="flex:1"><b>${esc(p.title)}</b><span>${c.full}</span></span><span class="pill" style="background:${STATE[s][1]}">${STATE[s][0]}</span></div>
+    <div class="tabs3"><button data-pt="info" class="${postTab==='info'?'on':''}" aria-label="Информация">${ICON.info}</button><button data-pt="cmt" class="${postTab==='cmt'?'on':''}" aria-label="Коментари">${ICON.chat}${cm.length?` <span class="cn">${cm.length}</span>`:''}</button><button data-pt="fav" class="${postTab==='fav'?'on':''}" aria-label="Следи">${ICON.star}</button></div>
+    ${postTab==='info'?infoTab:postTab==='cmt'?cmtTab:followTab}`;
+  body.scrollTop = soft ? scroll : 0;
+  if(miniMap){ miniMap.remove(); miniMap=null; }
+  if(postTab==='info'){
+    miniMap = makeMap('mini',{center:[p.lng,p.lat],zoom:15});
+    if(miniMap) miniMap.on('load',()=>{ addOverlays(miniMap); drawOne(miniMap,p); });
+    $('#miniWrap').addEventListener('click',()=>openLoc(p));
+  }
+  bindPostActions(p);
+}
+function drawOne(m,p){
+  const c=CAT[p.category];
+  if(p.line&&p.line.length>1) m.getSource('lines').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{color:c.color},geometry:{type:'LineString',coordinates:p.line}}]});
+  if(c.fuzzy) m.getSource('zones').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{color:c.color},geometry:{type:'Polygon',coordinates:[circle(p.lng,p.lat,300)]}}]});
+  else new maplibregl.Marker({element:markerEl(p.category),anchor:'bottom',offset:[0,-7]}).setLngLat([p.lng,p.lat]).addTo(m);
+}
+function openLoc(p){
+  openLayer('L-loc');
+  $('#locInfo').textContent = `Шир: ${p.lat.toFixed(5)}  Дълж: ${p.lng.toFixed(5)}${CAT[p.category].fuzzy?'  Точност: около 300 м':''}${p.address?'  ·  '+p.address:''}`;
+  setTimeout(()=>{ locMap=makeMap('locMap',{center:[p.lng,p.lat],zoom:16}); if(locMap) locMap.on('load',()=>{ addOverlays(locMap); drawOne(locMap,p); }); },20);
+}
+$('#pBody').addEventListener('click',e=>{ const t=e.target.closest('[data-pt]'); if(t){ postTab=t.dataset.pt; renderPost(openPostId); } });
+$('#pCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Връзката към картата е копирана'); }catch(e){ toast('Копирането не е разрешено тук'); } });
+
+async function safeWrite(fn, ok){
+  if(!db){ toast('Няма връзка с базата. Влезте в профила си.'); return false; }
+  try{ await fn(); if(ok) toast(ok); return true; }
+  catch(e){ const c=e&&e.code; if(c==='invalid_argument'){ canWrite=false; toast('Нямате право да пишете тук. Помолете екипа на проекта за достъп.'); } else if(c==='quota_exceeded') toast('Мястото в базата е запълнено.'); else toast('Не успяхме да запишем. Опитайте отново.'); return false; }
+}
+function bindPostActions(p){
+  const on=(id,fn)=>{ const el=$('#'+id); if(el) el.addEventListener('click',fn); };
+  const ref=()=>db.doc('posts/'+p.id);
+  on('aConf',()=>{ if(!me) return toast('Влезте в профила си, за да потвърдите.'); const did=safeId(p.id+'__'+me); const ex=confirms.some(x=>x.post_id===p.id&&x.user_id===me);
+    safeWrite(()=> ex ? db.doc('post_confirmations/'+did).delete() : db.doc('post_confirmations/'+did).set({post_id:p.id,user_id:me,created_at:now()}), ex?'Потвърждението е премахнато':'Благодарим! Потвърдихте публикацията.'); });
+  on('aRes',()=>safeWrite(()=>ref().update({status:'resolved',resolved_at:now(),resolved_by:me}),'Отбелязано като решено'));
+  on('aReopen',()=>safeWrite(()=>ref().update({status:'active',resolved_at:null}),'Публикацията е отворена отново'));
+  on('aApprove',()=>safeWrite(()=>ref().update({status:'active',moderation_note:''}),'Одобрено'));
+  on('aHide',()=>pickReason('Защо скривате публикацията? Авторът ще види причината.',r=>safeWrite(()=>ref().update({status:'hidden',moderation_note:r,hidden_at:now(),hidden_by:me}),'Скрито')));
+  on('aReject',()=>pickReason('Защо отхвърляте публикацията? Авторът ще види причината.',r=>safeWrite(()=>ref().update({status:'rejected',moderation_note:r}),'Отхвърлено')));
+  on('aDel',()=>confirmBox('Да изтрием ли публикацията завинаги?',()=>safeWrite(()=>ref().delete(),'Изтрито').then(ok=>{ if(ok) closeLayer(); })));
+  on('aReport',()=>reportBox(p));
+  on('aFollow',()=>{ following.has(p.id)?following.delete(p.id):following.add(p.id); lsSet('sn-follow',[...following]); renderPost(p.id,true); });
+  on('cSend',async()=>{ const t=$('#cText').value.trim(); if(!t) return;
+    if(/(\+?359|0)[\s\-]?8[789]\d[\s\-]?\d{3}[\s\-]?\d{3}/.test(t)) return toast('Махнете телефонния номер от коментара.');
+    const off=!!($('#cOff')&&$('#cOff').checked&&canMod); const btn=$('#cSend'); btn.disabled=true;
+    const ok=await safeWrite(()=>db.collection('comments').add({post_id:p.id,author_id:me,business_id:off?'verified':null,parent_id:null,body:t.slice(0,800),status:'visible',created_at:now()}),'Коментарът е публикуван');
+    if(ok) safeWrite(()=>ref().update({last_activity_at:now()}));
+    btn.disabled=false; if(ok&&$('#cText')) $('#cText').value=''; });
+  $('#pBody').querySelectorAll('[data-delc]').forEach(b=>b.addEventListener('click',()=>safeWrite(()=>db.doc('comments/'+b.dataset.delc).delete(),'Коментарът е изтрит')));
+}
+function dialog(html){ const d=document.createElement('div'); d.className='layer on dlg'; d.innerHTML=`<div class="box">${html}</div>`; document.body.appendChild(d); d.addEventListener('click',e=>{ if(e.target===d||e.target.closest('[data-n]')) d.remove(); }); return d; }
+function confirmBox(text,yes){ const d=dialog(`<p class="dq">${esc(text)}</p><div class="acts"><button class="btn ghost" data-n>Отказ</button><button class="btn" data-y>Да</button></div>`); d.querySelector('[data-y]').onclick=()=>{ d.remove(); yes(); }; }
+function pickReason(text,cb){ const d=dialog(`<p class="dq">${esc(text)}</p><div class="seg">${['Обиди или клевета','Лични данни','Реклама или спам','Невярно или дублирано','Не е за този раздел'].map(r=>`<button data-r>${r}</button>`).join('')}</div><div class="acts"><button class="btn ghost" data-n>Отказ</button></div>`); d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ d.remove(); cb(b.textContent); }); }
+function reportBox(p){
+  const d=dialog(`<p class="dq">Какво не е наред с публикацията?</p><div class="seg" id="rr">${Object.entries(REASONS).map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</div><label class="fld"><span>Подробности (по желание)</span><textarea id="rd" maxlength="500"></textarea></label><div class="acts"><button class="btn ghost" data-n>Отказ</button><button class="btn" id="rs" disabled>Изпрати</button></div>`);
+  let reason=null; d.querySelectorAll('#rr button').forEach(b=>b.onclick=()=>{ reason=b.dataset.k; d.querySelectorAll('#rr button').forEach(x=>x.classList.toggle('on',x===b)); d.querySelector('#rs').disabled=false; });
+  d.querySelector('#rs').onclick=()=>{ const det=d.querySelector('#rd').value.trim().slice(0,500); d.remove();
+    safeWrite(()=>db.collection('reports').add({post_id:p.id,comment_id:null,reporter_id:me,reason,details:det,status:'pending',created_at:now()}),'Благодарим! Модератор ще прегледа доклада.'); };
+}
+
+/* ---------- нова публикация ---------- */
+let NP=null, pickMap=null, pickMarker=null;
+const openSheetNew=()=>{ $('#sheetNew').classList.add('on'); $('#scrim2').classList.add('on'); };
+function closeSheetNew(){ $('#sheetNew').classList.remove('on'); $('#scrim2').classList.remove('on'); }
+function startNew(){ if(!db){ toast('Влезте в профила си, за да публикувате.'); return; } if(!canWrite){ toast('Нямате право да публикувате. Помолете екипа на проекта за достъп.'); return; } openSheetNew(); }
+$('#exploreFab').addEventListener('click',startNew); $('#mineFab').addEventListener('click',startNew);
+$('#scrim2').addEventListener('click',closeSheetNew);
+$('#nNoPhoto').addEventListener('click',()=>{ closeSheetNew(); openNew(null); });
+['nCam','nPick'].forEach(id=>$('#'+id).addEventListener('change',async e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; closeSheetNew(); if(!f) return; try{ openNew(await shrink(f)); }catch(err){ toast('Снимката не можа да се отвори.'); openNew(null); } }));
+function shrink(file){
+  return new Promise((res,rej)=>{ const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{ let w=img.naturalWidth,h=img.naturalHeight; const s=Math.min(1,1000/Math.max(w,h)); w=Math.round(w*s); h=Math.round(h*s);
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      let qy=0.75, out=cv.toDataURL('image/jpeg',qy); while(out.length>170000 && qy>0.3){ qy-=0.1; out=cv.toDataURL('image/jpeg',qy); }
+      if(out.length>170000){ const c2=document.createElement('canvas'); c2.width=Math.round(w*.6); c2.height=Math.round(h*.6); c2.getContext('2d').drawImage(cv,0,0,c2.width,c2.height); out=c2.toDataURL('image/jpeg',0.6); }
+      res(out); };
+    img.onerror=()=>{ URL.revokeObjectURL(url); rej(); }; img.src=url; });
+}
+function openNew(photo){
+  NP={cat: chip!=='all'?chip:null, photo, lat:null, lng:null, line:[]};
+  ['nTitle','nBody','nAddr','nHood','nSrcName','nSrc','nStart','nEnd'].forEach(id=>$('#'+id).value=''); $('#nSource').value='citizen'; $('#nErr').textContent='';
+  $('#nSrcBox').hidden=!canMod;
+  renderNewCats(); renderPhoto(); setNewCat(NP.cat);
+  openLayer('L-new');
+  setTimeout(()=>{ pickMap=makeMap('pickMap',{center:map?map.getCenter().toArray():CENTER,zoom:map?Math.max(14,map.getZoom()):14});
+    if(!pickMap) return;
+    pickMap.on('load',()=>{ addOverlays(pickMap); drawPick(); });
+    pickMap.on('click',e=>{ const {lng,lat}=e.lngLat;
+      if(NP.cat && CAT[NP.cat].line){ NP.line.push([lng,lat]); NP.lng=NP.line[0][0]; NP.lat=NP.line[0][1]; } else { NP.lng=lng; NP.lat=lat; }
+      drawPick(); });
+  },30);
+}
+function renderNewCats(){ $('#nCats').innerHTML = CATS.map(c=>`<button data-c="${c.id}" class="${NP.cat===c.id?'on':''}"><span class="dot" style="background:${c.color}">${glyph(c.id)}</span>${c.name}</button>`).join(''); }
+function setNewCat(id){
+  NP.cat=id; renderNewCats();
+  const c=CAT[id];
+  $('#nCatHint').textContent = c ? c.hint : 'Изберете раздел отгоре.';
+  $('#nLocHint').textContent = c&&c.line ? 'Натиснете по улицата точка по точка, за да начертаете затворения участък' : 'Натиснете върху картата, за да отбележите мястото';
+  $('#nLineTools').hidden = !(c&&c.line);
+  const tm = !id || c.expiry==='end_date';
+  $('#nTimes').hidden = !tm;
+  if(c && tm && !$('#nStart').value){ const t=now(); $('#nStart').value=toLocalInput(t); $('#nEnd').value=toLocalInput(t+(id==='event'?3*36e5:id==='roadworks'?14*DAY:8*36e5)); }
+  $('#nWarn').innerHTML = c&&c.mod ? `<div class="warn">Тази публикация ще се покаже, след като модератор я прегледа.</div>` : `<p class="small">„Сливен наблизо“ не е официален канал на Община Сливен. При спешност звъннете на 112.</p>`;
+  if(!(c&&c.line) && NP.line.length){ NP.line=[]; }
+  drawPick();
+}
+$('#nCats').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(b) setNewCat(b.dataset.c); });
+function renderPhoto(){ $('#nPhotoBox').innerHTML = NP.photo ? `<div class="photoPrev"><img src="${esc(NP.photo)}" alt="Избрана снимка"><button id="nRmPhoto">Махни снимката</button></div>` : ''; const b=$('#nRmPhoto'); if(b) b.onclick=()=>{ NP.photo=null; renderPhoto(); }; }
+function drawPick(){
+  if(!pickMap || !pickMap.getSource('lines')) return;
+  const c=CAT[NP.cat]; const col=c?c.color:'#555';
+  pickMap.getSource('lines').setData({type:'FeatureCollection',features:NP.line.length>1?[{type:'Feature',properties:{color:col},geometry:{type:'LineString',coordinates:NP.line}}]:[]});
+  pickMap.getSource('zones').setData({type:'FeatureCollection',features:c&&c.fuzzy&&NP.lat!=null?[{type:'Feature',properties:{color:col},geometry:{type:'Polygon',coordinates:[circle(NP.lng,NP.lat,300)]}}]:[]});
+  if(pickMarker){ pickMarker.remove(); pickMarker=null; }
+  if(NP.lat!=null) pickMarker=new maplibregl.Marker({element:markerEl(NP.cat||'all'),anchor:'bottom',offset:[0,-7]}).setLngLat([NP.lng,NP.lat]).addTo(pickMap);
+}
+$('#nUndo').addEventListener('click',()=>{ NP.line.pop(); if(!NP.line.length){ NP.lat=null; NP.lng=null; } drawPick(); });
+$('#nClear').addEventListener('click',()=>{ NP.line=[]; NP.lat=null; NP.lng=null; drawPick(); });
+$('#nSave').addEventListener('click',async()=>{
+  const err=$('#nErr'); err.textContent='';
+  const title=$('#nTitle').value.trim(), text=$('#nBody').value.trim(), addr=$('#nAddr').value.trim(), hood=$('#nHood').value.trim();
+  const c=CAT[NP.cat];
+  if(!c) return err.textContent='Изберете раздел.';
+  if(title.length<4) return err.textContent='Напишете заглавие (поне 4 знака).';
+  if(NP.lat==null) return err.textContent='Отбележете мястото на картата.';
+  if(c.line && NP.line.length<2) return err.textContent='Начертайте участъка с поне две точки.';
+  if(/(\+?359|0)[\s\-]?8[789]\d[\s\-]?\d{3}[\s\-]?\d{3}/.test(title+' '+text)) return err.textContent='Махнете телефонния номер. Хората ще ви пишат в коментарите.';
+  const tm=c.expiry==='end_date';
+  const st=tm&&$('#nStart').value?new Date($('#nStart').value).getTime():null, en=tm&&$('#nEnd').value?new Date($('#nEnd').value).getTime():null;
+  if(c.needEnd && !en) return err.textContent='Посочете до кога важи (край).';
+  if(st&&en&&en<st) return err.textContent='Краят е преди началото.';
+  const src = canMod ? $('#nSource').value : 'citizen';
+  const srcUrl=$('#nSrc').value.trim();
+  const t=now();
+  const doc={category:NP.cat,title:title.slice(0,180),body:text.slice(0,1500),address:addr.slice(0,255),neighborhood:hood.slice(0,100),
+    lat:+NP.lat.toFixed(6),lng:+NP.lng.toFixed(6), line: c.line? NP.line.map(([a,b])=>[+a.toFixed(6),+b.toFixed(6)]) : null,
+    starts_at:st, ends_at:en, photo:NP.photo||null, author_id:me,
+    source:SOURCES[src]?src:'citizen', source_name: canMod?$('#nSrcName').value.trim().slice(0,150):'', source_url: canMod&&/^https:\/\//.test(srcUrl)?srcUrl.slice(0,1000):'',
+    status: c.mod && !canMod ? 'pending':'active', moderation_note:'', created_at:t, last_activity_at:t};
+  const btn=$('#nSave'); btn.disabled=true; btn.textContent='Публикуване…';
+  const id='p'+t.toString(36)+Math.random().toString(36).slice(2,7);
+  const ok=await safeWrite(()=>db.doc('posts/'+id).set(doc), doc.status==='pending'?'Изпратено за преглед. Ще се появи след одобрение.':'Публикувано!');
+  btn.disabled=false; btn.textContent='Публикувай';
+  if(ok){ closeLayer(); chip='all'; exploreTab='posts'; exploreView='map'; if(screen!=='explore') go('explore'); else render(); setTimeout(()=>{ if(map) map.easeTo({center:[doc.lng,doc.lat],zoom:Math.max(map.getZoom(),15)}); },200); }
+});
+
+/* ---------- имена ---------- */
+let pendNames=new Set(), nameT;
+function resolveNames(ids){
+  if(!user||!user.profiles) return;
+  ids.filter(Boolean).forEach(id=>{ if(!(id in names)) pendNames.add(id); });
+  if(!pendNames.size) return;
+  clearTimeout(nameT); nameT=setTimeout(async()=>{ const l=[...pendNames]; pendNames.clear(); l.forEach(id=>names[id]=names[id]||'');
+    try{ const ps=await user.profiles(l); let ch=false; for(const id of l){ const n=ps&&ps[id]&&ps[id].name; if(n){ names[id]=n; ch=true; } } if(ch) render(); }catch(e){} },60);
+}
+
+/* ---------- данни ---------- */
+let rT;
+const later=()=>{ clearTimeout(rT); rT=setTimeout(render,60); };
+function listen(){
+  const tm=setTimeout(()=>toast('Данните се зареждат бавно. Проверете връзката.'),10000);
+  const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+  db.collection('posts').orderBy('created_at','desc').limit(600).onSnapshot(s=>{ if(!s.metadata.fromCache) clearTimeout(tm); posts=docs(s).filter(p=>CAT[p.category]&&typeof p.lat==='number'&&typeof p.lng==='number'); later(); }, ()=>{ clearTimeout(tm); toast('Публикациите не могат да се заредят.'); });
+  db.collection('comments').orderBy('created_at','desc').limit(1000).onSnapshot(s=>{ comments=docs(s).filter(c=>c.status!=='hidden'&&c.status!=='deleted'); later(); },()=>{});
+  db.collection('post_confirmations').limit(1000).onSnapshot(s=>{ confirms=docs(s); later(); },()=>{});
+  if(canMod) db.collection('reports').orderBy('created_at','desc').limit(300).onSnapshot(s=>{ reports=docs(s); later(); },()=>{});
+}
+async function boot(){
+  initMap();
+  const start=(location.hash||'').slice(1);
+  go(SCREENS.includes(start)?start:'explore');
+  if(LOCAL){
+    db=localDB(); me='local-user'; canMod=true; names[me]='Вие';
+    $('#dName').textContent='Вие (локален режим)'; $('#dAv').textContent='В';
+    $('#mapNote').textContent='Локален режим: публикациите се пазят само в този браузър, докато сървърът (PHP/MySQL) бъде готов. Основата на картата е временна.';
+    $('#navHome').hidden=false; $('#navPending').hidden=false;
+    listen(); if(start==='new') setTimeout(startNew,300);
+    return;
+  }
+  try{ user = await claude.use('user'); }catch(e){ user=null; }
+  if(user){
+    try{ me = await user.id(); }catch(e){}
+    try{ canMod = !!(await user.canEdit()); }catch(e){}
+    try{ const w=await user.can('data.write'); if(w===false) canWrite=false; }catch(e){}
+    try{ const m=await user.me(); if(m){ $('#dName').textContent=m.name||'Аз'; $('#dAv').textContent=(m.name||'А')[0].toUpperCase(); if(me&&m.name) names[me]=m.name; } }catch(e){}
+  }
+  $('#navPending').hidden=!canMod;
+  try{ db = await claude.use('db'); }catch(e){ db=null; }
+  if(!db){ render(); return; }
+  listen(); if(start==='new') setTimeout(startNew,300);
+}
+window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(h==='new') startNew(); else if(SCREENS.includes(h)&&h!==screen) go(h); });
+boot();
+}
+
+</script>
+</body>
+</html>
