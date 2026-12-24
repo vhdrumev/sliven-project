@@ -217,6 +217,8 @@ main{flex:1;position:relative;overflow:hidden}
     <button data-go="activity"><svg class="i" viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1.1a4.2 4.2 0 0 1 2.1 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>Активност</button>
     <button data-go="pending" id="navPending" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.6 3.8 10.7 9 12 5.2-1.3 9-6.4 9-12V5zm-2 16-4-4 1.4-1.4 2.6 2.6 6.6-6.6L18 9z"/></svg>За преглед<span class="cnt" id="pendCnt" hidden></span></button>
     <hr>
+    <button id="navLogin" hidden><svg class="i" viewBox="0 0 24 24"><path d="M11 7 9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5zm9 12h-8v2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-8v2h8z"/></svg>Вход / Регистрация</button>
+    <button id="navLogout" hidden><svg class="i" viewBox="0 0 24 24"><path d="m17 7-1.4 1.4 2.6 2.6H8v2h10.2l-2.6 2.6L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z"/></svg>Изход</button>
     <a href="./index.html" id="navHome" hidden class="dlink"><svg class="i" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>За „Сливен наблизо“</a>
     <button data-go="rules"><svg class="i" viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12z"/></svg>Правила и помощ</button>
   </nav>
@@ -397,7 +399,11 @@ main{flex:1;position:relative;overflow:hidden}
 // Когато дойде файлът с картата (sliven.pmtiles + style.json), тук се слага пътят до style.json.
 const MAP_STYLE_URL = null;
 const CENTER = [26.3225, 42.6824], ZOOM = 13.2;
-const LOCAL = !(window.claude && typeof window.claude.use === 'function');
+const IN_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
+// Пътят до API на сървъра (api/map.php в корена на проекта), спрямо content/view/map.html
+const API_URL = '../../api/map.php';
+const SITE_ROOT = '../../';
+let MODE = IN_ARTIFACT ? 'artifact' : (/^https?:$/.test(location.protocol) ? 'server' : 'local');
 
 /* Разделите отговарят на таблицата categories в database/database-candidate.sql */
 const CATS = [
@@ -439,7 +445,8 @@ const lsGet = (k,d) => { try{ const v=localStorage.getItem(k); return v?JSON.par
 const lsSet = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
 const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),3400); };
 const safeId = s => String(s||'').replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,120);
-const art = p => p.photo && /^data:image\//.test(p.photo) ? `<img src="${esc(p.photo)}" alt="">` : `<div class="art" style="background:${CAT[p.category]?.color||'#888'}">${glyph(p.category)}</div>`;
+const photoSrc = ph => !ph ? '' : /^data:image\//.test(ph) ? ph : /^app\/media\/[\w\-\/.]+\.(jpg|png|webp)$/.test(ph) ? SITE_ROOT+ph : '';
+const art = p => photoSrc(p.photo) ? `<img src="${esc(photoSrc(p.photo))}" alt="" loading="lazy">` : `<div class="art" style="background:${CAT[p.category]?.color||'#888'}">${glyph(p.category)}</div>`;
 
 /* ---------- локален режим (когато страницата е отворена от хранилището, без сървър) ---------- */
 function localDB(){
@@ -479,10 +486,95 @@ function seedLocal(store){
     store['posts/sample'+String(i+1).padStart(2,'0')]={category:r[0],title:r[1],body:r[2],address:r[3],neighborhood:r[4],lat:r[5],lng:r[6],line:r[7],starts_at:r[8],ends_at:r[9],photo:null,author_id:'sample',source:r[10],source_name:'',source_url:'',status:r[11],moderation_note:'',created_at:c,last_activity_at:c,sample:true}; });
 }
 
+/* ---------- сървърен режим: същият интерфейс като db, но през api/map.php ---------- */
+let csrf='', myBusiness=null, serverNames={};
+async function api(action, body){
+  const opt = body===undefined ? {credentials:'same-origin'} : {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)};
+  let r, j;
+  try{ r = await fetch(`${API_URL}?action=${action}`, opt); j = await r.json(); }
+  catch(e){ throw {code:'unavailable', message:'Сървърът не отговаря.'}; }
+  if(!j || !j.ok){ const c=j&&j.error; throw {code: ['forbidden','login','blocked','csrf','invalid','exists','credentials','rate','photo','not_found'].includes(c)?'refused':'unavailable', error:c, message:(j&&j.message)||'Грешка на сървъра.'}; }
+  return j;
+}
+function serverDB(){
+  const subs={posts:[],comments:[],post_confirmations:[],reports:[]};
+  let data={posts:[],comments:[],post_confirmations:[],reports:[]}, timer=null, busy=false;
+  const emit=name=>subs[name].forEach(fn=>fn({docs:(data[name]||[]).map(o=>({id:o.id,exists:true,data:()=>o,metadata:{fromCache:false}})),metadata:{fromCache:false}}));
+  async function refresh(){
+    if(busy) return; busy=true;
+    try{ const j=await api('feed'); data=j; serverNames=j.names||{}; Object.assign(names, serverNames);
+      Object.keys(subs).forEach(emit);
+    }catch(e){ toast(e.message||'Няма връзка със сървъра.'); }
+    finally{ busy=false; clearTimeout(timer); timer=setTimeout(refresh, 30000); }
+  }
+  const after=async p=>{ const r=await p; await refresh(); return r; };
+  const coll=name=>({
+    orderBy(){ return this; }, limit(){ return this; },
+    onSnapshot(next){ subs[name].push(next); if(subs[name].length===1 && name==='posts') refresh(); else setTimeout(()=>emit(name),0); return ()=>{}; },
+    doc(id){ return dref(name+'/'+(id||'new')); },
+    async add(d){
+      if(name==='comments') return after(api('create_comment',{post_id:d.post_id,body:d.body,official:!!d.business_id}));
+      if(name==='reports') return after(api('report',{post_id:d.post_id,reason:d.reason,details:d.details}));
+      throw {code:'invalid_argument'};
+    }
+  });
+  const dref=path=>{ const [name,id]=path.split('/'); return {id,
+    async set(d){
+      if(name==='posts') return after(api('create_post',d));
+      if(name==='post_confirmations') return after(api('confirm',{post_id:d.post_id,on:true}));
+      throw {code:'invalid_argument'};
+    },
+    async update(d){
+      if(name==='posts'){ if(!d.status) return; return after(api('set_status',{id,status:d.status,reason:d.moderation_note||''})); }
+      if(name==='reports') return after(api('review_report',{id,status:d.status}));
+      throw {code:'invalid_argument'};
+    },
+    async delete(){
+      if(name==='posts') return after(api('delete_post',{id}));
+      if(name==='comments') return after(api('delete_comment',{id}));
+      if(name==='post_confirmations') return after(api('confirm',{post_id:id.split('__')[0],on:false}));
+      throw {code:'invalid_argument'};
+    }}; };
+  return {collection:coll, doc:dref, refresh};
+}
+function setServerUser(u){
+  me = u ? u.id : null; canMod = !!(u && (u.role==='moderator'||u.role==='admin')); myBusiness = u ? u.business : null;
+  if(u) names[u.id]=u.name;
+  $('#dName').textContent = u ? u.name : 'Гост';
+  $('#dAv').textContent = u ? (u.name||'?')[0].toUpperCase() : '?';
+  $('#navLogin').hidden = !!u; $('#navLogout').hidden = !u; $('#navPending').hidden = !canMod;
+}
+function authBox(mode='login'){
+  const reg = mode==='register';
+  const d=dialog(`<p class="dq">${reg?'Нов профил в „Сливен наблизо“':'Вход в „Сливен наблизо“'}</p>
+    <form id="af">
+      ${reg?`<label class="fld"><span>Име за показване</span><input id="aName" maxlength="80" autocomplete="nickname" required></label>`:''}
+      <label class="fld"><span>Имейл</span><input id="aEmail" type="email" maxlength="255" autocomplete="email" required></label>
+      <label class="fld"><span>Парола${reg?' (поне 8 знака)':''}</span><input id="aPass" type="password" minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" required></label>
+      ${reg?`<label class="ck small2">Навършил(а) съм 14 години<input type="checkbox" id="aAge"></label>
+      <label class="ck small2">Приемам правилата на общността и политиката за поверителност<input type="checkbox" id="aAcc"></label>`:''}
+      <div class="err" id="aErr"></div>
+      <div class="acts"><button type="button" class="btn ghost" data-n>Отказ</button><button class="btn" id="aGo">${reg?'Регистрация':'Вход'}</button></div>
+    </form>
+    <p class="small" style="margin-top:12px">${reg?'Вече имате профил? <button class="lnk" id="aSwitch">Вход</button>':'Нямате профил? <button class="lnk" id="aSwitch">Регистрация</button>'}</p>`);
+  d.querySelector('#aSwitch').onclick=()=>{ d.remove(); authBox(reg?'login':'register'); };
+  d.querySelector('#af').addEventListener('submit',async e=>{ e.preventDefault();
+    const err=d.querySelector('#aErr'); err.textContent=''; const btn=d.querySelector('#aGo'); btn.disabled=true;
+    try{
+      const body = reg ? {display_name:d.querySelector('#aName').value, email:d.querySelector('#aEmail').value, password:d.querySelector('#aPass').value, age_confirmed:d.querySelector('#aAge').checked, accept:d.querySelector('#aAcc').checked}
+                       : {email:d.querySelector('#aEmail').value, password:d.querySelector('#aPass').value};
+      const j=await api(reg?'register':'login', body);
+      const m=await api('me'); csrf=m.csrf; setServerUser(j.user);
+      d.remove(); toast(reg?'Профилът е създаден. Добре дошли!':'Влязохте успешно.'); canWrite=true; db.refresh();
+    }catch(x){ err.textContent=x.message||'Не успяхме. Опитайте отново.'; btn.disabled=false; }
+  });
+  setTimeout(()=>{ const f=d.querySelector('input'); if(f) f.focus(); },30);
+}
+
 /* ---------- състояние ---------- */
 let db=null, user=null, me=null, canMod=false, canWrite=true;
 let posts=[], comments=[], confirms=[], reports=[];
-const names = {sample:'Примерна публикация'};
+const names = {sample:'Примерна публикация', deleted:'Изтрит профил'};
 const F0 = {cats:[], mine:false, hideMine:false, conf:true, neu:true, res:false, exp:false, photo:false, official:false, date:'any', sort:'new'};
 let F = {...F0, ...lsGet('sn-filter',{})}; F.cats = Array.isArray(F.cats)?F.cats.filter(c=>CAT[c]):[];
 let chip = 'all', q = '', exploreView = lsGet('sn-view','map'), exploreTab='posts', mineView='grid', mineTab='posts';
@@ -688,7 +780,7 @@ function makeMap(container, opts={}){
   m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
   return m;
 }
-function markerEl(cat, off){ const el=document.createElement('div'); el.className='mkw'; el.innerHTML=`<div class="mk${off?' off':''}" style="background:${CAT[cat]?.color||'#555'}"><span>${glyph(cat)}</span></div>`; return el; }
+function markerEl(cat, off){ const el=document.createElement('div'); el.className='mk'+(off?' off':''); el.style.background=CAT[cat]?.color||'#555'; el.innerHTML=`<span>${glyph(cat)}</span>`; return el; }
 
 let map=null, mapReady=false, markers=new Map(), clusterIdx=null, lastList=[];
 function initMap(){
@@ -730,7 +822,7 @@ function drawMarkers(){
       const s=stateOf(p); el=markerEl(p.category, s==='expired'||s==='resolved'); el.title=p.title;
       el.addEventListener('click',ev=>{ ev.stopPropagation(); openPost(p.id); });
     }
-    markers.set(key, new maplibregl.Marker({element:el, anchor: pr.cluster?'center':'bottom', offset: pr.cluster?[0,0]:[0,-7]}).setLngLat([lng,lat]).addTo(map));
+    markers.set(key, new maplibregl.Marker({element:el, anchor: pr.cluster?'center':'bottom-left', offset: pr.cluster?[0,0]:[-4,4]}).setLngLat([lng,lat]).addTo(map));
   }
   for(const [k,mk] of markers){ if(!keep.has(k)){ mk.remove(); markers.delete(k); } }
 }
@@ -832,10 +924,10 @@ function renderPost(id, soft=false){
       </tbody></table>
       ${p.sample?`<p class="small">Примерна публикация за демонстрация.</p>`:''}
     </div>`;
-  const cmtTab = `<div class="sect">${cm.length?cm.map(x=>`<div class="cmt ${x.business_id?'off':''}"><div class="h"><b>${esc(names[x.author_id]||'Гражданин')}</b>${x.business_id?'<span class="tag">Официален отговор на обекта</span>':''}<span style="margin-left:auto">${rel(x.created_at)}</span></div><p>${esc(x.body)}</p>${(canMod||x.author_id===me)?`<button data-delc="${esc(x.id)}" class="lnk">Изтрий</button>`:''}</div>`).join(''):`<p class="small">Още няма коментари.</p>`}
+  const cmtTab = `<div class="sect">${cm.length?cm.map(x=>`<div class="cmt ${x.business_id?'off':''}"><div class="h"><b>${esc(names[x.author_id]||'Гражданин')}</b>${x.business_id?`<span class="tag">Официален отговор${x.business_name?' · '+esc(x.business_name):' на обекта'}</span>`:''}<span style="margin-left:auto">${rel(x.created_at)}</span></div><p>${esc(x.body)}</p>${(canMod||x.author_id===me)?`<button data-delc="${esc(x.id)}" class="lnk">Изтрий</button>`:''}</div>`).join(''):`<p class="small">Още няма коментари.</p>`}
       ${me && canWrite && !['hidden','rejected'].includes(s) ? `<label class="fld"><span>Вашият коментар</span><textarea id="cText" maxlength="800" placeholder="Без имена и телефони"></textarea></label>
-      ${p.category==='complaint'?`<label class="ck small2">Отговарям като проверен представител на обекта${canMod?'':' (само след проверка от модератор)'}<input type="checkbox" id="cOff" ${canMod?'':'disabled'}></label>`:''}
-      <button class="btn" id="cSend">Изпрати</button>` : !me ? `<p class="small">За да коментирате, влезте в профила си.</p>` : ''}</div>`;
+      ${p.category==='complaint'?(()=>{ const can = MODE==='server' ? !!myBusiness : canMod; return `<label class="ck small2">Отговарям официално от името на ${MODE==='server'&&myBusiness?`„${esc(myBusiness)}“`:'обекта'}${can?'':' (само за проверени представители)'}<input type="checkbox" id="cOff" ${can?'':'disabled'}></label>`; })():''}
+      <button class="btn" id="cSend">Изпрати</button>` : !me ? `<p class="small">За да коментирате, ${MODE==='server'?'<button class="lnk" data-login>влезте в профила си</button>':'влезте в профила си'}.</p>` : ''}</div>`;
   const followTab = `<div class="sect"><p>Следените публикации се появяват в „Активност“, когато някой коментира.</p><button class="btn ${following.has(p.id)?'':'ghost'}" id="aFollow">${following.has(p.id)?'★ Следите тази публикация':'☆ Следи публикацията'}</button></div>`;
   body.innerHTML = `
     <div class="dhd"><span class="av sm">${esc((names[p.author_id]||'?')[0].toUpperCase())}</span><span class="who">${esc(names[p.author_id]||'Гражданин')}</span><span>${fmtDate(p.created_at)} · ${new Date(p.created_at).toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'})}</span></div>
@@ -856,7 +948,7 @@ function drawOne(m,p){
   const c=CAT[p.category];
   if(p.line&&p.line.length>1) m.getSource('lines').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{color:c.color},geometry:{type:'LineString',coordinates:p.line}}]});
   if(c.fuzzy) m.getSource('zones').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{color:c.color},geometry:{type:'Polygon',coordinates:[circle(p.lng,p.lat,300)]}}]});
-  else new maplibregl.Marker({element:markerEl(p.category),anchor:'bottom',offset:[0,-7]}).setLngLat([p.lng,p.lat]).addTo(m);
+  else new maplibregl.Marker({element:markerEl(p.category),anchor:'bottom-left',offset:[-4,4]}).setLngLat([p.lng,p.lat]).addTo(m);
 }
 function openLoc(p){
   openLayer('L-loc');
@@ -869,7 +961,7 @@ $('#pCopy').addEventListener('click',async()=>{ try{ await navigator.clipboard.w
 async function safeWrite(fn, ok){
   if(!db){ toast('Няма връзка с базата. Влезте в профила си.'); return false; }
   try{ await fn(); if(ok) toast(ok); return true; }
-  catch(e){ const c=e&&e.code; if(c==='invalid_argument'){ canWrite=false; toast('Нямате право да пишете тук. Помолете екипа на проекта за достъп.'); } else if(c==='quota_exceeded') toast('Мястото в базата е запълнено.'); else toast('Не успяхме да запишем. Опитайте отново.'); return false; }
+  catch(e){ const c=e&&e.code; if(c==='refused'){ if(e.error==='login'){ toast(e.message); if(MODE==='server') authBox('login'); } else toast(e.message); return false; } if(c==='unavailable'&&e.message){ toast(e.message); return false; } if(c==='invalid_argument'){ canWrite=false; toast('Нямате право да пишете тук. Помолете екипа на проекта за достъп.'); } else if(c==='quota_exceeded') toast('Мястото в базата е запълнено.'); else toast('Не успяхме да запишем. Опитайте отново.'); return false; }
 }
 function bindPostActions(p){
   const on=(id,fn)=>{ const el=$('#'+id); if(el) el.addEventListener('click',fn); };
@@ -886,7 +978,7 @@ function bindPostActions(p){
   on('aFollow',()=>{ following.has(p.id)?following.delete(p.id):following.add(p.id); lsSet('sn-follow',[...following]); renderPost(p.id,true); });
   on('cSend',async()=>{ const t=$('#cText').value.trim(); if(!t) return;
     if(/(\+?359|0)[\s\-]?8[789]\d[\s\-]?\d{3}[\s\-]?\d{3}/.test(t)) return toast('Махнете телефонния номер от коментара.');
-    const off=!!($('#cOff')&&$('#cOff').checked&&canMod); const btn=$('#cSend'); btn.disabled=true;
+    const off=!!($('#cOff')&&$('#cOff').checked&&(MODE==='server'?!!myBusiness:canMod)); const btn=$('#cSend'); btn.disabled=true;
     const ok=await safeWrite(()=>db.collection('comments').add({post_id:p.id,author_id:me,business_id:off?'verified':null,parent_id:null,body:t.slice(0,800),status:'visible',created_at:now()}),'Коментарът е публикуван');
     if(ok) safeWrite(()=>ref().update({last_activity_at:now()}));
     btn.disabled=false; if(ok&&$('#cText')) $('#cText').value=''; });
@@ -906,7 +998,7 @@ function reportBox(p){
 let NP=null, pickMap=null, pickMarker=null;
 const openSheetNew=()=>{ $('#sheetNew').classList.add('on'); $('#scrim2').classList.add('on'); };
 function closeSheetNew(){ $('#sheetNew').classList.remove('on'); $('#scrim2').classList.remove('on'); }
-function startNew(){ if(!db){ toast('Влезте в профила си, за да публикувате.'); return; } if(!canWrite){ toast('Нямате право да публикувате. Помолете екипа на проекта за достъп.'); return; } openSheetNew(); }
+function startNew(){ if(MODE==='server' && !me){ authBox('login'); return; } if(!db){ toast('Влезте в профила си, за да публикувате.'); return; } if(!canWrite){ toast('Нямате право да публикувате. Помолете екипа на проекта за достъп.'); return; } openSheetNew(); }
 $('#exploreFab').addEventListener('click',startNew); $('#mineFab').addEventListener('click',startNew);
 $('#scrim2').addEventListener('click',closeSheetNew);
 $('#nNoPhoto').addEventListener('click',()=>{ closeSheetNew(); openNew(null); });
@@ -956,7 +1048,7 @@ function drawPick(){
   pickMap.getSource('lines').setData({type:'FeatureCollection',features:NP.line.length>1?[{type:'Feature',properties:{color:col},geometry:{type:'LineString',coordinates:NP.line}}]:[]});
   pickMap.getSource('zones').setData({type:'FeatureCollection',features:c&&c.fuzzy&&NP.lat!=null?[{type:'Feature',properties:{color:col},geometry:{type:'Polygon',coordinates:[circle(NP.lng,NP.lat,300)]}}]:[]});
   if(pickMarker){ pickMarker.remove(); pickMarker=null; }
-  if(NP.lat!=null) pickMarker=new maplibregl.Marker({element:markerEl(NP.cat||'all'),anchor:'bottom',offset:[0,-7]}).setLngLat([NP.lng,NP.lat]).addTo(pickMap);
+  if(NP.lat!=null) pickMarker=new maplibregl.Marker({element:markerEl(NP.cat||'all'),anchor:'bottom-left',offset:[-4,4]}).setLngLat([NP.lng,NP.lat]).addTo(pickMap);
 }
 $('#nUndo').addEventListener('click',()=>{ NP.line.pop(); if(!NP.line.length){ NP.lat=null; NP.lng=null; } drawPick(); });
 $('#nClear').addEventListener('click',()=>{ NP.line=[]; NP.lat=null; NP.lng=null; drawPick(); });
@@ -1013,10 +1105,14 @@ async function boot(){
   initMap();
   const start=(location.hash||'').slice(1);
   go(SCREENS.includes(start)?start:'explore');
-  if(LOCAL){
+  if(MODE==='server'){
+    try{ const m=await api('me'); csrf=m.csrf; db=serverDB(); user={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:names[i]||''}]))}; setServerUser(m.user); $('#navHome').hidden=false; $('#mapNote').textContent='Основата на картата е временна, докато бъде добавен файлът с картата на Сливен.'; listen(); if(start==='new') setTimeout(startNew,300); if(start==='login') setTimeout(()=>authBox('login'),300); return; }
+    catch(e){ MODE='local'; }
+  }
+  if(MODE==='local'){
     db=localDB(); me='local-user'; canMod=true; names[me]='Вие';
     $('#dName').textContent='Вие (локален режим)'; $('#dAv').textContent='В';
-    $('#mapNote').textContent='Локален режим: публикациите се пазят само в този браузър, докато сървърът (PHP/MySQL) бъде готов. Основата на картата е временна.';
+    $('#mapNote').textContent = location.protocol==='file:' ? 'Локален режим: файлът е отворен направо от компютъра, затова публикациите се пазят само в този браузър. Основата на картата е временна.' : 'Сървърът не отговаря (проверете env/database.env), затова публикациите се пазят само в този браузър.';
     $('#navHome').hidden=false; $('#navPending').hidden=false;
     listen(); if(start==='new') setTimeout(startNew,300);
     return;
@@ -1033,7 +1129,10 @@ async function boot(){
   if(!db){ render(); return; }
   listen(); if(start==='new') setTimeout(startNew,300);
 }
-window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(h==='new') startNew(); else if(SCREENS.includes(h)&&h!==screen) go(h); });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-login]')) authBox('login'); });
+$('#navLogin').addEventListener('click',()=>{ closeDrawer(); authBox('login'); });
+$('#navLogout').addEventListener('click',async()=>{ closeDrawer(); try{ await api('logout',{}); const m=await api('me'); csrf=m.csrf; }catch(e){} setServerUser(null); db.refresh(); toast('Излязохте от профила.'); });
+window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(h==='new') startNew(); else if(h==='login'&&MODE==='server') authBox('login'); else if(SCREENS.includes(h)&&h!==screen) go(h); });
 boot();
 }
 

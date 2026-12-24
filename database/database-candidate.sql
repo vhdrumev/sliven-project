@@ -53,7 +53,7 @@ CREATE TABLE businesses (
     name VARCHAR(180) NOT NULL,
     eik VARCHAR(20),
     address VARCHAR(255),
-    location POINT SRID 4326,
+    location POINT,
     website VARCHAR(500),
     email VARCHAR(255),
     phone VARCHAR(40),
@@ -63,7 +63,7 @@ CREATE TABLE businesses (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
     INDEX idx_businesses_eik (eik),
-    SPATIAL INDEX idx_businesses_location (location),
+    -- SPATIAL INDEX изисква NOT NULL, а обектът може да няма точка, затова тук няма такъв индекс
 
     FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB;
@@ -112,7 +112,7 @@ CREATE TABLE posts (
     title VARCHAR(180) NOT NULL,
     body TEXT,
 
-    location GEOMETRY SRID 4326,
+    location GEOMETRY NOT NULL,   -- точка или линия (затворен участък), lng/lat; работи и на MySQL, и на MariaDB
     address VARCHAR(255),
     neighborhood VARCHAR(100),
 
@@ -245,7 +245,7 @@ CREATE TABLE saved_places (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT UNSIGNED NOT NULL,
     name VARCHAR(100) NOT NULL,
-    location POINT NOT NULL SRID 4326,
+    location POINT NOT NULL,
     radius INT UNSIGNED NOT NULL DEFAULT 1000,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
