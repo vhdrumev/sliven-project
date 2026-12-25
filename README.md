@@ -10,7 +10,8 @@
 ## Пускане на сървър
 
 1. Нужни са PHP 8.1+ (с `pdo_mysql`) и MySQL 8 или MariaDB 10.4+.
-2. Създайте базата: `mysql -u root -p < database/database-candidate.sql`
+2. Създайте база (напр. `sliven_map`, кодировка `utf8mb4`) и заредете в нея `database/database-candidate.sql`:
+   `mysql -u root -p sliven_map < database/database-candidate.sql`
 3. Копирайте `env/.env.example` като `env/database.env` и попълнете потребител и парола за базата.
    Файлът не се качва в GitHub (вижте `.gitignore`).
 4. Папката `app/media/app/user/` трябва да може да се записва от сървъра (там отиват снимките).
@@ -20,6 +21,25 @@
 
 Ако `map.html` е отворен направо от компютъра (без сървър), работи в **локален режим**:
 публикациите се пазят само в браузъра. Така може да се показва и без интернет хостинг.
+
+## Качване в InfinityFree (безплатен хостинг)
+
+1. В InfinityFree създайте хостинг акаунт. Запишете данните от **MySQL Details** в контролния панел:
+   **MySQL Host Name** (напр. `sqlXXX.infinityfree.com`), **MySQL User Name** (`if0_...`) и паролата на акаунта.
+2. **MySQL Databases** → създайте база. Пълното ѝ име е от вида `if0_..._sliven`.
+3. **phpMyAdmin** → изберете базата → **Import** → файлът `database/database-candidate.sql` → **Go**.
+4. **Online File Manager** (или FileZilla) → папката `htdocs`. Качете в нея всички файлове и папки от хранилището
+   (`api`, `app`, `content`, `database`, `env`, `.htaccess`, `index.php`, `bootstrap.php`, `autoloader.php` и т.н.).
+5. В `htdocs/env/` създайте файл `database.env`:
+   ```
+   DB_HOST=sqlXXX.infinityfree.com
+   DB_PORT=3306
+   DB_NAME=if0_..._sliven
+   DB_USER=if0_...
+   DB_PASS=паролата-на-хостинг-акаунта
+   ```
+6. Отворете адреса на сайта. Регистрирайте се от „Вход“, после в phpMyAdmin изпълнете
+   `UPDATE profiles SET role = 'admin' WHERE user_id = 1;`
 
 ## Как работи картата
 

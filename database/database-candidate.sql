@@ -1,8 +1,7 @@
-CREATE DATABASE IF NOT EXISTS sliven_map
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-
-USE sliven_map;
+-- Схема на базата за „Сливен наблизо“.
+-- Изпълнява се в ВЕЧЕ създадена база (на хостинг: през phpMyAdmin → Import).
+-- На собствен компютър първо: CREATE DATABASE sliven_map CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- после: mysql -u root -p sliven_map < database/database-candidate.sql
 
 CREATE TABLE users (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
