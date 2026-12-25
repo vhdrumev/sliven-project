@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 960" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Илюстрация: съседи се грижат за общо пространство">
+  <rect width="900" height="960" fill="#EAF0E9"/>
+  <rect y="600" width="900" height="360" fill="#cfe0d2"/>
+  <path d="M0 640 Q450 590 900 640" stroke="#b9d0bd" stroke-width="3" fill="none"/>
+  <!-- блокове отзад -->
+  <g fill="#ffffff" stroke="#c9d3cb" stroke-width="2">
+    <rect x="40" y="250" width="200" height="360"/><rect x="640" y="210" width="220" height="400"/>
+  </g>
+  <g fill="#dbe7df">
+    <rect x="70" y="280" width="40" height="40"/><rect x="170" y="280" width="40" height="40"/><rect x="70" y="350" width="40" height="40"/><rect x="170" y="350" width="40" height="40"/><rect x="70" y="420" width="40" height="40"/><rect x="170" y="420" width="40" height="40"/>
+    <rect x="675" y="240" width="40" height="40"/><rect x="785" y="240" width="40" height="40"/><rect x="675" y="310" width="40" height="40"/><rect x="785" y="310" width="40" height="40"/><rect x="675" y="380" width="40" height="40"/><rect x="785" y="380" width="40" height="40"/>
+  </g>
+  <!-- дърво -->
+  <rect x="430" y="380" width="26" height="250" fill="#7a5a3a"/>
+  <circle cx="443" cy="330" r="130" fill="#3f7a5f"/><circle cx="360" cy="380" r="80" fill="#4b8a6c"/><circle cx="530" cy="370" r="90" fill="#336b52"/>
+  <!-- пейка -->
+  <g fill="#246B50"><rect x="560" y="640" width="230" height="18" rx="4"/><rect x="560" y="606" width="230" height="16" rx="4"/><rect x="578" y="658" width="12" height="60"/><rect x="760" y="658" width="12" height="60"/></g>
+  <!-- леха -->
+  <ellipse cx="300" cy="760" rx="200" ry="44" fill="#8a6a48"/>
+  <g fill="#2e8b57"><path d="M180 750c0-30 10-40 20-46-2 20 0 34-6 46z"/><path d="M240 748c-4-34 8-48 20-54 0 24 2 38-6 54z"/><path d="M320 750c-6-30 4-44 16-50 2 22 2 36-4 50z"/><path d="M390 752c-2-28 8-42 18-46 0 20 0 34-6 46z"/></g>
+  <g fill="#e3a008"><circle cx="196" cy="702" r="8"/><circle cx="258" cy="692" r="8"/><circle cx="334" cy="698" r="8"/><circle cx="404" cy="704" r="8"/></g>
+  <!-- човек 1, полива -->
+  <g>
+    <circle cx="520" cy="560" r="30" fill="#7a4e33"/>
+    <path d="M478 600h84l14 150h-112z" fill="#1a73e8"/>
+    <rect x="482" y="750" width="26" height="110" fill="#202D27"/><rect x="530" y="750" width="26" height="110" fill="#202D27"/>
+    <path d="M478 620 L430 690" stroke="#7a4e33" stroke-width="20" stroke-linecap="round"/>
+    <g transform="translate(380 690)"><rect x="0" y="0" width="70" height="54" rx="10" fill="#c2255c"/><path d="M0 14 L-46 -6" stroke="#c2255c" stroke-width="10" stroke-linecap="round"/><path d="M-50 -2 q-12 30 -6 60 M-42 0 q-8 30 4 58" stroke="#7ab8e8" stroke-width="4" fill="none"/></g>
+  </g>
+  <!-- човек 2, носи разсад -->
+  <g>
+    <circle cx="140" cy="590" r="28" fill="#e0b48c"/>
+    <path d="M102 626h78l12 140h-102z" fill="#e8710a"/>
+    <rect x="106" y="766" width="24" height="104" fill="#3a4a42"/><rect x="152" y="766" width="24" height="104" fill="#3a4a42"/>
+    <rect x="150" y="660" width="64" height="40" rx="6" fill="#8a6a48"/>
+    <path d="M166 660c0-20 6-26 12-30 0 14 0 22-4 30zM190 660c0-18 6-24 12-28 0 12 0 20-4 28z" fill="#2e8b57"/>
+    <path d="M178 650 L158 680" stroke="#e0b48c" stroke-width="18" stroke-linecap="round"/>
+  </g>
+  <!-- точка на картата -->
+  <g transform="translate(720 470)"><path d="M0 0a30 30 0 0 0-30 30c0 22 30 50 30 50s30-28 30-50A30 30 0 0 0 0 0z" fill="#246B50"/><circle cx="0" cy="30" r="11" fill="#EAF0E9"/></g>
+</svg>

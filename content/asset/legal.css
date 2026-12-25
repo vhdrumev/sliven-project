@@ -1,0 +1,71 @@
+/* Страници с правила и документи. Ползва цветовете от default.css. */
+main.legal {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 70px 6% 90px;
+    color: var(--color-text-secondary);
+}
+
+main.legal h1 {
+    color: var(--color-text-primary);
+    font-size: clamp(32px, 4vw, 44px);
+    line-height: 1.12;
+    letter-spacing: -1px;
+    margin-bottom: 14px;
+}
+
+main.legal .legal-meta {
+    font-size: 13px;
+    margin-bottom: 26px;
+}
+
+main.legal .legal-note {
+    padding: 14px 18px;
+    margin-bottom: 34px;
+    background-color: var(--color-soft-green);
+    border: 1px solid var(--color-divider);
+    border-radius: 5px;
+    font-size: 14px;
+}
+
+main.legal h2 {
+    color: var(--color-text-primary);
+    font-size: 21px;
+    margin: 36px 0 12px;
+}
+
+main.legal p,
+main.legal li {
+    font-size: 16px;
+    line-height: 1.65;
+    max-width: 70ch;
+}
+
+main.legal p + p { margin-top: 12px; }
+
+main.legal ul,
+main.legal ol {
+    padding-left: 22px;
+    margin: 10px 0;
+}
+
+main.legal li + li { margin-top: 6px; }
+
+main.legal a { color: var(--color-primary); }
+
+main.legal .blank {
+    padding: 0 4px;
+    background-color: #fff4d6;
+    border-bottom: 1px dashed #c69a2b;
+    color: var(--color-text-primary);
+}
+
+main.legal nav.legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin-top: 50px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-divider);
+    font-size: 14px;
+}

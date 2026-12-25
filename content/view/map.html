@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Сливен наблизо · карта</title>
 <meta name="claude:search" content="Карта на град „Сливен наблизо“, мобилно приложение, в което гражданите публикуват спиране на вода и ток, ремонти и затворени пътища, сигнали, оплаквания с отговор от обекта, изгубени животни, въпроси и събития. Подредено като приложение за наблюдения в природата: странично меню, екран Изследвай с карта, плочки и списък, филтри по раздели, страница на публикацията и бутон за нова публикация. Прилича на iNaturalist или FixMyStreet.">
+<link rel="icon" type="image/svg+xml" href="../asset/image/favicon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
@@ -182,6 +183,7 @@ main{flex:1;position:relative;overflow:hidden}
       </ul>
       <h3 style="font-weight:600">Какво означават статусите</h3>
       <p><b>Ново</b> – публикувано, още не е потвърдено. <b>Потвърдено</b> – поне трима души са натиснали „И аз го виждам“ или е официално съобщение. <b>Решено</b> – авторът или модератор е отбелязал, че проблемът е отстранен. <b>Изтекло</b> – срокът е минал и публикацията е в архива. <b>Чака преглед</b> – оплакванията, изгубените животни и събитията се показват след одобрение от модератор.</p>
+      <p id="docLinks" hidden>Пълните текстове: <a href="./rules.html">Правила на общността</a> · <a href="./privacy.html">Поверителност</a> · <a href="./terms.html">Условия за ползване</a></p>
       <p style="color:var(--mute);font-size:14px">Демо версия. Независим общностен проект, не е официален общински сайт.</p>
     </div>
   </section>
@@ -552,7 +554,7 @@ function authBox(mode='login'){
       <label class="fld"><span>Имейл</span><input id="aEmail" type="email" maxlength="255" autocomplete="email" required></label>
       <label class="fld"><span>Парола${reg?' (поне 8 знака)':''}</span><input id="aPass" type="password" minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" required></label>
       ${reg?`<label class="ck small2">Навършил(а) съм 14 години<input type="checkbox" id="aAge"></label>
-      <label class="ck small2">Приемам правилата на общността и политиката за поверителност<input type="checkbox" id="aAcc"></label>`:''}
+      <label class="ck small2"><span>Приемам <a href="./rules.html" target="_blank">правилата на общността</a>, <a href="./terms.html" target="_blank">условията</a> и <a href="./privacy.html" target="_blank">политиката за поверителност</a></span><input type="checkbox" id="aAcc"></label>`:''}
       <div class="err" id="aErr"></div>
       <div class="acts"><button type="button" class="btn ghost" data-n>Отказ</button><button class="btn" id="aGo">${reg?'Регистрация':'Вход'}</button></div>
     </form>
@@ -1103,6 +1105,7 @@ function listen(){
 }
 async function boot(){
   initMap();
+  if(MODE!=='artifact') $('#docLinks').hidden=false;
   const start=(location.hash||'').slice(1);
   go(SCREENS.includes(start)?start:'explore');
   if(MODE==='server'){

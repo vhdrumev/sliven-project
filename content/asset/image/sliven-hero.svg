@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Илюстрация: Сливен под Сините камъни">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfece6"/><stop offset="1" stop-color="#f4f7f2"/></linearGradient>
+  </defs>
+  <rect width="1200" height="760" fill="url(#sky)"/>
+  <circle cx="930" cy="150" r="58" fill="#f6e7b8"/>
+  <!-- Сините камъни: назъбен скален гребен -->
+  <path d="M0 430 L70 360 L120 380 L190 290 L240 320 L300 230 L345 270 L400 205 L455 250 L500 190 L560 245 L610 215 L670 280 L730 240 L800 300 L860 265 L930 330 L1000 300 L1080 360 L1140 335 L1200 370 L1200 760 L0 760Z" fill="#8fa9b8"/>
+  <path d="M300 230 L330 300 L345 270 M400 205 L425 290 M500 190 L520 300 L560 245 M610 215 L640 300" stroke="#7896a7" stroke-width="10" fill="none" stroke-linejoin="round"/>
+  <path d="M0 470 L110 410 L230 440 L360 380 L480 420 L600 370 L720 415 L850 380 L980 425 L1100 400 L1200 430 L1200 760 L0 760Z" fill="#6f8fa1"/>
+  <!-- гора -->
+  <path d="M0 520 Q150 470 300 505 T600 495 T900 505 T1200 490 L1200 760 L0 760Z" fill="#3f7a5f"/>
+  <g fill="#336b52">
+    <path d="M90 520 l22-60 22 60z"/><path d="M160 512 l18-48 18 48z"/><path d="M980 512 l20-54 20 54z"/><path d="M1050 520 l24-62 24 62z"/><path d="M1120 508 l18-46 18 46z"/>
+  </g>
+  <!-- града -->
+  <rect x="0" y="560" width="1200" height="200" fill="#e9eee8"/>
+  <g fill="#ffffff" stroke="#c9d3cb" stroke-width="2">
+    <rect x="70" y="520" width="90" height="120"/><rect x="175" y="480" width="70" height="160"/><rect x="260" y="540" width="110" height="100"/>
+    <rect x="390" y="500" width="80" height="140"/><rect x="490" y="455" width="60" height="185"/><rect x="565" y="530" width="120" height="110"/>
+    <rect x="700" y="490" width="85" height="150"/><rect x="800" y="545" width="100" height="95"/><rect x="915" y="505" width="70" height="135"/><rect x="1000" y="535" width="120" height="105"/>
+  </g>
+  <g fill="#cfe0d6">
+    <rect x="88" y="540" width="16" height="16"/><rect x="122" y="540" width="16" height="16"/><rect x="88" y="572" width="16" height="16"/><rect x="122" y="572" width="16" height="16"/>
+    <rect x="192" y="500" width="14" height="14"/><rect x="216" y="500" width="14" height="14"/><rect x="192" y="528" width="14" height="14"/><rect x="216" y="528" width="14" height="14"/><rect x="192" y="556" width="14" height="14"/><rect x="216" y="556" width="14" height="14"/>
+    <rect x="502" y="475" width="12" height="12"/><rect x="526" y="475" width="12" height="12"/><rect x="502" y="500" width="12" height="12"/><rect x="526" y="500" width="12" height="12"/><rect x="502" y="525" width="12" height="12"/><rect x="526" y="525" width="12" height="12"/>
+    <rect x="716" y="510" width="14" height="14"/><rect x="752" y="510" width="14" height="14"/><rect x="716" y="540" width="14" height="14"/><rect x="752" y="540" width="14" height="14"/>
+    <rect x="930" y="525" width="14" height="14"/><rect x="956" y="525" width="14" height="14"/><rect x="930" y="555" width="14" height="14"/><rect x="956" y="555" width="14" height="14"/>
+  </g>
+  <!-- улици -->
+  <path d="M0 690 C300 650 520 720 760 680 S1080 640 1200 668" stroke="#ffffff" stroke-width="34" fill="none"/>
+  <path d="M0 690 C300 650 520 720 760 680 S1080 640 1200 668" stroke="#c9d3cb" stroke-width="2" stroke-dasharray="18 14" fill="none"/>
+  <path d="M430 760 C450 700 470 660 520 640" stroke="#ffffff" stroke-width="22" fill="none"/>
+  <!-- точки на картата -->
+  <g>
+    <g transform="translate(215 430)"><path d="M0 0a24 24 0 0 0-24 24c0 18 24 40 24 40s24-22 24-40A24 24 0 0 0 0 0z" fill="#1a73e8"/><path d="M0 12c-6 8-9 13-9 17a9 9 0 0 0 18 0c0-4-3-9-9-17z" fill="#fff"/></g>
+    <g transform="translate(525 385)"><path d="M0 0a24 24 0 0 0-24 24c0 18 24 40 24 40s24-22 24-40A24 24 0 0 0 0 0z" fill="#246B50"/><path d="M-9 30a3.5 4 0 1 1 0 .1zM-3 21a3.5 4 0 1 1 0 .1zM5 21a3.5 4 0 1 1 0 .1zM11 30a3.5 4 0 1 1 0 .1zM1 28c-5 0-10 7-10 10s4 4 6 3c2-.6 3-.8 4-.8s2 .2 4 .8c2 1 6 0 6-3s-5-10-10-10z" fill="#fff"/></g>
+    <g transform="translate(745 425)"><path d="M0 0a24 24 0 0 0-24 24c0 18 24 40 24 40s24-22 24-40A24 24 0 0 0 0 0z" fill="#e8710a"/><path d="M-11 18h22v6h-22zM-9 24h3v14h-3zM6 24h3v14h-3z" fill="#fff"/></g>
+    <g transform="translate(965 440)"><path d="M0 0a24 24 0 0 0-24 24c0 18 24 40 24 40s24-22 24-40A24 24 0 0 0 0 0z" fill="#c2255c"/><path d="M-10 16h20v20h-20zM-10 16h20v5h-20z" fill="#fff"/><rect x="-6" y="25" width="5" height="5" fill="#c2255c"/></g>
+  </g>
+</svg>
