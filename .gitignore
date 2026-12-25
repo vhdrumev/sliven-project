@@ -10,3 +10,6 @@
 .idea/
 .vscode/
 
+
+# Снимки, качени от потребителите
+/app/media/app/user/
