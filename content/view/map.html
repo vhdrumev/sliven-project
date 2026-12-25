@@ -796,7 +796,7 @@ function addOverlays(m){
 function circle(lng,lat,r){ const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*2*Math.PI; pts.push([lng+r/(111320*Math.cos(lat*Math.PI/180))*Math.cos(a), lat+r/110540*Math.sin(a)]); } return pts; }
 function makeMap(container, opts={}){
   if(!window.maplibregl) return null;
-  const m = new maplibregl.Map({container, style: MAP_STYLE_URL || baseStyle(), center: opts.center||CENTER, zoom: opts.zoom||ZOOM, minZoom: MAP_STYLE_URL?8:0, maxZoom:19, maxBounds: MAP_STYLE_URL?[[22.0,41.0],[29.0,44.5]]:undefined, attributionControl:{compact:true}});
+  const m = new maplibregl.Map({container, style: MAP_STYLE_URL || baseStyle(), center: opts.center||CENTER, zoom: opts.zoom||ZOOM, minZoom: MAP_STYLE_URL?8:0, maxZoom:19, maxBounds: MAP_STYLE_URL?[[25.0,41.9],[27.7,43.5]]:undefined, attributionControl:{compact:true}});
   m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
   return m;
 }
