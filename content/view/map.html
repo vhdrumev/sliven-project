@@ -395,11 +395,14 @@ main{flex:1;position:relative;overflow:hidden}
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/supercluster@8.0.1/dist/supercluster.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@protomaps/basemaps@5.7.2/dist/basemaps.js"></script>
 <script>
 {
 /* ---------- настройки ---------- */
-// Когато дойде файлът с картата (sliven.pmtiles + style.json), тук се слага пътят до style.json.
-const MAP_STYLE_URL = null;
+// Картата на Сливен: извадка от OpenStreetMap (Protomaps) с шрифтове и иконки в content/asset/map/
+const MAP_FILES = (window.claude && typeof window.claude.use === 'function') ? './map/' : '../asset/map/';
+let MAP_STYLE_URL = null;   // попълва се от loadMapStyle(), ако файловете на картата са налични
 const CENTER = [26.3225, 42.6824], ZOOM = 13.2;
 const IN_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
 // Пътят до API на сървъра (api/map.php в корена на проекта), спрямо content/view/map.html
@@ -761,6 +764,21 @@ function gridGeo(){
   return {type:'FeatureCollection',features:f};
 }
 function isDark(){ const t=document.documentElement.dataset.theme; return t==='dark' || (t!=='light' && matchMedia('(prefers-color-scheme: dark)').matches); }
+async function loadMapStyle(){
+  try{
+    if(!window.pmtiles || !window.basemaps || !window.maplibregl) return;
+    const tiles = new URL(MAP_FILES+'sliven.pmtiles', location.href).href;
+    const r = await fetch(tiles, {headers:{Range:'bytes=0-126'}});
+    if(r.status!==206) return;   // сървърът трябва да поддържа частично четене (Range)
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+    const d = isDark();
+    const abs = path => new URL(MAP_FILES+path, location.href).href.replace(/%7B/g,'{').replace(/%7D/g,'}');
+    MAP_STYLE_URL = {version:8, glyphs:abs('fonts/{fontstack}/{range}.pbf'), sprite:abs('sprites/'+(d?'dark':'light')),
+      sources:{protomaps:{type:'vector', url:'pmtiles://'+tiles, attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>'}},
+      layers: basemaps.layers('protomaps', basemaps.namedFlavor(d?'dark':'light'), {lang:'bg'})};
+  }catch(e){ MAP_STYLE_URL=null; }
+}
 function baseStyle(){
   const d=isDark();
   return {version:8,sources:{grid:{type:'geojson',data:gridGeo()}},layers:[
@@ -778,7 +796,7 @@ function addOverlays(m){
 function circle(lng,lat,r){ const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*2*Math.PI; pts.push([lng+r/(111320*Math.cos(lat*Math.PI/180))*Math.cos(a), lat+r/110540*Math.sin(a)]); } return pts; }
 function makeMap(container, opts={}){
   if(!window.maplibregl) return null;
-  const m = new maplibregl.Map({container, style: MAP_STYLE_URL || baseStyle(), center: opts.center||CENTER, zoom: opts.zoom||ZOOM, attributionControl:{compact:true}});
+  const m = new maplibregl.Map({container, style: MAP_STYLE_URL || baseStyle(), center: opts.center||CENTER, zoom: opts.zoom||ZOOM, minZoom: MAP_STYLE_URL?8:0, maxZoom:19, maxBounds: MAP_STYLE_URL?[[22.0,41.0],[29.0,44.5]]:undefined, attributionControl:{compact:true}});
   m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
   return m;
 }
@@ -1104,18 +1122,19 @@ function listen(){
   if(canMod) db.collection('reports').orderBy('created_at','desc').limit(300).onSnapshot(s=>{ reports=docs(s); later(); },()=>{});
 }
 async function boot(){
+  await loadMapStyle();
   initMap();
   if(MODE!=='artifact') $('#docLinks').hidden=false;
   const start=(location.hash||'').slice(1);
   go(SCREENS.includes(start)?start:'explore');
   if(MODE==='server'){
-    try{ const m=await api('me'); csrf=m.csrf; db=serverDB(); user={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:names[i]||''}]))}; setServerUser(m.user); $('#navHome').hidden=false; $('#mapNote').textContent='Основата на картата е временна, докато бъде добавен файлът с картата на Сливен.'; listen(); if(start==='new') setTimeout(startNew,300); if(start==='login') setTimeout(()=>authBox('login'),300); return; }
+    try{ const m=await api('me'); csrf=m.csrf; db=serverDB(); user={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:names[i]||''}]))}; setServerUser(m.user); $('#navHome').hidden=false; if(!MAP_STYLE_URL) $('#mapNote').textContent='Основата на картата е временна: файлът content/asset/map/sliven.pmtiles не се зарежда.'; listen(); if(start==='new') setTimeout(startNew,300); if(start==='login') setTimeout(()=>authBox('login'),300); return; }
     catch(e){ MODE='local'; }
   }
   if(MODE==='local'){
     db=localDB(); me='local-user'; canMod=true; names[me]='Вие';
     $('#dName').textContent='Вие (локален режим)'; $('#dAv').textContent='В';
-    $('#mapNote').textContent = location.protocol==='file:' ? 'Локален режим: файлът е отворен направо от компютъра, затова публикациите се пазят само в този браузър. Основата на картата е временна.' : 'Сървърът не отговаря (проверете env/database.env), затова публикациите се пазят само в този браузър.';
+    $('#mapNote').hidden=false; $('#mapNote').textContent = location.protocol==='file:' ? 'Локален режим: файлът е отворен направо от компютъра, затова публикациите се пазят само в този браузър. Улиците се виждат само когато сайтът е отворен през сървър.' : 'Сървърът не отговаря (проверете env/database.env), затова публикациите се пазят само в този браузър.';
     $('#navHome').hidden=false; $('#navPending').hidden=false;
     listen(); if(start==='new') setTimeout(startNew,300);
     return;
