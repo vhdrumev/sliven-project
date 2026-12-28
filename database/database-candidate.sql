@@ -134,6 +134,10 @@ CREATE TABLE posts (
 
     last_activity_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,   -- публикувано анонимно: другите виждат anon_name и anon_avatar
+    anon_name VARCHAR(60),
+    anon_avatar VARCHAR(40),
+
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -184,6 +188,10 @@ CREATE TABLE comments (
 
     status ENUM('visible', 'pending', 'hidden', 'deleted') NOT NULL DEFAULT 'visible',
     moderation_note VARCHAR(1000),
+
+    is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+    anon_name VARCHAR(60),
+    anon_avatar VARCHAR(40),
 
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
