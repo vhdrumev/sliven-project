@@ -90,9 +90,27 @@ function dt(mixed $ms): ?string
     return is_numeric($ms) && $ms > 0 ? gmdate('Y-m-d H:i:s', (int)floor($ms / 1000)) : null;
 }
 
-function hasPhone(string $text): bool
+/** Случайно име и аватар за анонимна публикация или коментар (като в групите във Facebook). */
+function makeAnon(): array
 {
-    return (bool)preg_match('/(\+?359|0)[\s\-]?8[789]\d[\s\-]?\d{3}[\s\-]?\d{3}/', $text);
+    $animals = [['Котарак', 'fa-cat'], ['Пес', 'fa-dog'], ['Гълъб', 'fa-dove'], ['Шаран', 'fa-fish'], ['Жабок', 'fa-frog'],
+                ['Хипопотам', 'fa-hippo'], ['Кон', 'fa-horse'], ['Бобър', 'fa-otter'], ['Гарван', 'fa-crow'], ['Киви', 'fa-kiwi-bird']];
+    $adj = ['Тих', 'Весел', 'Смел', 'Мъдър', 'Бърз', 'Любопитен', 'Дружелюбен', 'Слънчев', 'Зелен', 'Сливенски'];
+    $colors = ['#2e7d5b', '#1a73e8', '#c2255c', '#8e44ad', '#e8710a', '#0f8f97', '#6d4c41', '#5c6bc0'];
+    [$animal, $icon] = $animals[random_int(0, count($animals) - 1)];
+    return [$adj[random_int(0, count($adj) - 1)] . ' ' . $animal, $icon . '|' . $colors[random_int(0, count($colors) - 1)]];
+}
+
+/** Добавя колоните за анонимност в база, създадена с по-стара версия на схемата (веднъж). */
+function ensureSchema(): void
+{
+    $flag = sys_get_temp_dir() . '/sn-schema-anon-' . sha1(DOCUMENT_ROOT);
+    if (is_file($flag)) return;
+    foreach (['posts', 'comments'] as $t) {
+        $has = db()->fetchValue('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = "is_anonymous"', [$t]);
+        if (!$has) db()->exec("ALTER TABLE $t ADD COLUMN is_anonymous BOOLEAN NOT NULL DEFAULT FALSE, ADD COLUMN anon_name VARCHAR(60) NULL, ADD COLUMN anon_avatar VARCHAR(40) NULL");
+    }
+    @file_put_contents($flag, '1');
 }
 
 /** Прост ограничител по IP и действие (файлове във временната папка). */
@@ -221,6 +239,7 @@ if (in_array($action, $writes, true)) {
 }
 
 try {
+if ($action !== 'me') ensureSchema();
 switch ($action) {
 
 case 'me':
@@ -277,6 +296,7 @@ case 'feed': {
         'SELECT p.id, c.slug AS category, p.author_id, p.business_id, p.title, p.body, ST_AsGeoJSON(p.location) AS geo,
                 p.address, p.neighborhood, p.starts_at, p.ends_at, p.source, p.source_name, p.source_url,
                 p.status, p.moderation_note, p.created_at, p.last_activity_at, pr.display_name AS author_name,
+                p.is_anonymous, p.anon_name, p.anon_avatar,
                 (SELECT ph.file_path FROM photos ph WHERE ph.post_id = p.id AND ph.status <> "rejected" ORDER BY ph.id LIMIT 1) AS photo
            FROM posts p
            JOIN categories c ON c.id = p.category_id
@@ -291,30 +311,38 @@ case 'feed': {
         if ($g['type'] === 'LineString') { $line = $g['coordinates']; [$lng, $lat] = $line[0]; }
         else [$lng, $lat] = $g['coordinates'];
         $own = $uid && (int)$r['author_id'] === $uid;
+        $anon = (int)$r['is_anonymous'] === 1;
+        $hideAuthor = $anon && !$own && !$mod;
         $posts[] = [
             'id' => (string)$r['id'], 'category' => $r['category'], 'title' => $r['title'], 'body' => (string)$r['body'],
             'address' => (string)$r['address'], 'neighborhood' => (string)$r['neighborhood'],
             'lat' => (float)$lat, 'lng' => (float)$lng, 'line' => $line,
             'starts_at' => ms($r['starts_at']), 'ends_at' => ms($r['ends_at']),
-            'photo' => $r['photo'], 'author_id' => $r['author_id'] !== null ? (string)$r['author_id'] : 'deleted',
+            'photo' => $r['photo'], 'author_id' => $hideAuthor ? 'anon-p' . $r['id'] : ($r['author_id'] !== null ? (string)$r['author_id'] : 'deleted'),
+            'is_anonymous' => $anon, 'anon_name' => $anon ? $r['anon_name'] : null, 'anon_avatar' => $anon ? $r['anon_avatar'] : null,
+            'real_author_name' => $anon && $mod ? $r['author_name'] : null,
             'source' => $r['source'], 'source_name' => (string)$r['source_name'], 'source_url' => (string)$r['source_url'],
             'status' => $r['status'], 'moderation_note' => ($mod || $own) ? (string)$r['moderation_note'] : '',
             'created_at' => ms($r['created_at']), 'last_activity_at' => ms($r['last_activity_at']),
         ];
         $ids[] = (int)$r['id'];
-        if ($r['author_id'] !== null) $names[(string)$r['author_id']] = $r['author_name'];
+        if ($r['author_id'] !== null && !$hideAuthor && !$anon) $names[(string)$r['author_id']] = $r['author_name'];
     }
     $comments = $confirmations = $reports = [];
     if ($ids) {
         $in = implode(',', array_fill(0, count($ids), '?'));
         foreach (db()->fetchAll(
-            "SELECT cm.id, cm.post_id, cm.author_id, cm.business_id, cm.body, cm.created_at, pr.display_name, b.name AS business_name
+            "SELECT cm.id, cm.post_id, cm.author_id, cm.business_id, cm.body, cm.created_at, cm.is_anonymous, cm.anon_name, cm.anon_avatar, pr.display_name, b.name AS business_name
                FROM comments cm LEFT JOIN profiles pr ON pr.user_id = cm.author_id LEFT JOIN businesses b ON b.id = cm.business_id
               WHERE cm.post_id IN ($in) AND cm.status = 'visible' ORDER BY cm.created_at DESC LIMIT 1000", $ids) as $c) {
-            $comments[] = ['id' => (string)$c['id'], 'post_id' => (string)$c['post_id'], 'author_id' => (string)$c['author_id'],
+            $canon = (int)$c['is_anonymous'] === 1;
+            $chide = $canon && !$mod && !($uid && (int)$c['author_id'] === $uid);
+            $comments[] = ['id' => (string)$c['id'], 'post_id' => (string)$c['post_id'], 'author_id' => $chide ? 'anon-c' . $c['id'] : (string)$c['author_id'],
+                'is_anonymous' => $canon, 'anon_name' => $canon ? $c['anon_name'] : null, 'anon_avatar' => $canon ? $c['anon_avatar'] : null,
+                'real_author_name' => $canon && $mod ? $c['display_name'] : null,
                 'business_id' => $c['business_id'] !== null ? (string)$c['business_id'] : null, 'business_name' => $c['business_name'],
                 'body' => $c['body'], 'status' => 'visible', 'created_at' => ms($c['created_at'])];
-            if ($c['author_id'] !== null) $names[(string)$c['author_id']] = $c['display_name'];
+            if ($c['author_id'] !== null && !$canon) $names[(string)$c['author_id']] = $c['display_name'];
         }
         foreach (db()->fetchAll("SELECT post_id, user_id, created_at FROM post_confirmations WHERE post_id IN ($in)", $ids) as $k)
             $confirmations[] = ['id' => $k['post_id'] . '__' . $k['user_id'], 'post_id' => (string)$k['post_id'], 'user_id' => (string)$k['user_id'], 'created_at' => ms($k['created_at'])];
@@ -335,7 +363,6 @@ case 'create_post': {
     $title = str($in, 'title', 180);
     $body = str($in, 'body', 1500);
     if (mb_strlen($title) < 4) fail('invalid', 'Напишете заглавие (поне 4 знака).');
-    if (hasPhone($title . ' ' . $body)) fail('invalid', 'Махнете телефонния номер.');
     $lat = $in['lat'] ?? null; $lng = $in['lng'] ?? null;
     if (!is_numeric($lat) || !is_numeric($lng) || $lat < 41 || $lat > 44.5 || $lng < 22 || $lng > 29) fail('invalid', 'Отбележете място в България.');
     $geo = ['type' => 'Point', 'coordinates' => [round((float)$lng, 6), round((float)$lat, 6)]];
@@ -359,12 +386,14 @@ case 'create_post': {
     if ($srcUrl !== '' && !str_starts_with($srcUrl, 'https://')) $srcUrl = '';
     $status = ((int)$cat['requires_moderation'] === 1 && !$mod) ? 'pending' : 'active';
     $photo = is_string($in['photo'] ?? null) && $in['photo'] !== '' ? $in['photo'] : null;
-    $id = db()->transactionSafe(function (Database $db) use ($cat, $u, $title, $body, $geo, $in, $starts, $ends, $source, $mod, $srcUrl, $status, $photo) {
+    $anon = !empty($in['is_anonymous']) && $source === 'citizen' ? makeAnon() : null;
+    $id = db()->transactionSafe(function (Database $db) use ($cat, $u, $title, $body, $geo, $in, $starts, $ends, $source, $mod, $srcUrl, $status, $photo, $anon) {
         $db->prepare('INSERT INTO posts (category_id, author_id, title, body, location, address, neighborhood, starts_at, ends_at,
-                                         source, source_name, source_url, status, last_activity_at)
-                      VALUES (?, ?, ?, ?, ST_GeomFromGeoJSON(?, 1, 0), ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+                                         source, source_name, source_url, status, last_activity_at, is_anonymous, anon_name, anon_avatar)
+                      VALUES (?, ?, ?, ?, ST_GeomFromGeoJSON(?, 1, 0), ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, ?)')
            ->execute([$cat['id'], $u['id'], $title, $body ?: null, json_encode($geo), str($in, 'address', 255) ?: null, str($in, 'neighborhood', 100) ?: null,
-                      $starts, $ends, $source, $mod ? (str($in, 'source_name', 150) ?: null) : null, $srcUrl ?: null, $status]);
+                      $starts, $ends, $source, $mod ? (str($in, 'source_name', 150) ?: null) : null, $srcUrl ?: null, $status,
+                      $anon ? 1 : 0, $anon[0] ?? null, $anon[1] ?? null]);
         $id = (int)$db->lastInsertId();
         if ($photo) savePhoto($id, (int)$u['id'], $photo);
         return $id;
@@ -427,7 +456,6 @@ case 'create_comment': {
     if ($p['status'] === 'pending' && (int)$p['author_id'] !== (int)$u['id'] && !isMod($u)) fail('forbidden', 'Публикацията още не е одобрена.', 403);
     $body = str($in, 'body', 800);
     if ($body === '') fail('invalid', 'Напишете коментар.');
-    if (hasPhone($body)) fail('invalid', 'Махнете телефонния номер от коментара.');
     $business = null;
     if (!empty($in['official'])) {
         $b = businessOf($u);
@@ -435,7 +463,9 @@ case 'create_comment': {
         if ($p['business_id'] !== null && (int)$p['business_id'] !== (int)$b['id']) fail('forbidden', 'Оплакването е за друг обект.', 403);
         $business = (int)$b['id'];
     }
-    db()->prepare('INSERT INTO comments (post_id, author_id, business_id, body) VALUES (?, ?, ?, ?)')->execute([$p['id'], $u['id'], $business, $body]);
+    $anon = !empty($in['is_anonymous']) && $business === null ? makeAnon() : null;
+    db()->prepare('INSERT INTO comments (post_id, author_id, business_id, body, is_anonymous, anon_name, anon_avatar) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$p['id'], $u['id'], $business, $body, $anon ? 1 : 0, $anon[0] ?? null, $anon[1] ?? null]);
     $cid = (int)db()->lastInsertId();
     db()->prepare('UPDATE posts SET last_activity_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$p['id']]);
     out(['id' => (string)$cid]);

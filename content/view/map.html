@@ -110,6 +110,8 @@ main{flex:1;position:relative;overflow:hidden}
 .big{font-size:20px;color:var(--ink)}
 .bar2{display:block;height:8px;border-radius:4px;margin-top:8px;opacity:.85}
 .av.sm{width:40px;height:40px;font-size:16px;background:var(--brand);color:#fff;border:0;flex:none}
+.av.anon i{font-size:18px}
+.anonbadge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--line);color:var(--mute);margin-left:6px}
 .small{color:var(--mute);font-size:14px}
 .small2{font-size:15px}
 .cn{font-size:14px;margin-left:4px}
@@ -132,6 +134,8 @@ main{flex:1;position:relative;overflow:hidden}
 .lbtn span{position:absolute;left:0;right:0;bottom:0;padding:3px 0;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
 .b3d{height:40px;min-width:48px;padding:0 12px;border-radius:20px;background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .b3d.on{background:var(--brand);color:#fff}
+.elev .lg{display:flex;align-items:center;gap:6px;margin-bottom:3px;color:var(--ink);font-weight:600;font-size:12px}
+.elev .lg i{flex:1;min-width:110px;height:10px;border-radius:5px;background:linear-gradient(90deg,#3f8f4e,#74b05a 11%,#b5cf74 21%,#e3d98d 32%,#e0b97a 43%,#c48f5c 57%,#9c6a43 75%,#73472b)}
 .elev{position:absolute;left:10px;top:10px;z-index:2;max-width:calc(100% - 70px);background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mute);box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #place{position:absolute;left:12px;right:12px;bottom:100px;z-index:5;background:var(--card);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:14px 16px 12px;max-width:460px}
 @media(min-width:900px){#place{bottom:24px;left:100px}}
@@ -151,7 +155,7 @@ main{flex:1;position:relative;overflow:hidden}
   <section class="screen on" id="s-explore">
     <div id="exploreMapView" style="flex:1;display:flex;flex-direction:column;position:relative">
       <div id="mapWrap">
-        <div id="map"><div class="note" id="mapNote">Временна основа без улици. Картата на Сливен ще се зареди тук.</div><div class="elev" id="elevNote" hidden>Натиснете място, за да видите надморската височина</div>
+        <div id="map"><div class="note" id="mapNote">Временна основа без улици. Картата на Сливен ще се зареди тук.</div><div class="elev" id="elevNote" hidden><div class="lg"><span>100 м</span><i></i><span>1500 м</span></div>Натиснете място за точната височина</div>
           <div class="layers" id="layers" hidden>
             <button class="lbtn" id="layerBtn" aria-label="Смени вида на картата"></button>
             <button class="b3d" id="btn3d" hidden aria-pressed="false">3D</button>
@@ -196,7 +200,7 @@ main{flex:1;position:relative;overflow:hidden}
       <p>„Сливен наблизо“ е независима общностна платформа: полезната местна информация да намира своите хора. Публикувайте само неща, които сте видели или знаете със сигурност.</p><p><b>Публикацията тук не е официален сигнал</b> до Община Сливен или друга институция. При спешност звъннете на 112.</p>
       <ol>
         <li>Пишете факти, не обиди. „На 3 декември ми продадоха развалено мляко“, а не „крадци“.</li>
-        <li>Не назовавайте хора и служители по име. Без телефони, адреси на хора и регистрационни номера.</li>
+        <li>Можете да пишете с истинското си име и да оставяте свой телефон за връзка. Не публикувайте чужди лични данни (адрес, телефон, документи) без съгласието на човека.</li>
         <li>Оплакванията и изгубените животни се показват след преглед от модератор.</li>
         <li>При опасност за живот или здраве звъннете на <b>112</b>. Картата не заменя спешните служби.</li>
         <li>Никога не плащайте предварително на човек, който твърди, че е намерил животното ви, и не давайте кодове от SMS.</li>
@@ -339,7 +343,8 @@ main{flex:1;position:relative;overflow:hidden}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
 .acts .btn{flex:1 1 180px;width:auto;height:46px;font-size:16px}
 .cmt{padding:12px 0;border-bottom:1px solid var(--line)}
-.cmt .h{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.cmt .h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px;color:var(--mute)}
+.cmt .h .av.sm{width:30px;height:30px;font-size:13px}.cmt .h .av.anon i{font-size:14px}
 .cmt .h b{color:var(--ink);font-weight:500}
 .cmt.off{background:var(--brand-soft);margin:0 -20px;padding:12px 20px;border-left:4px solid var(--brand)}
 .tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:10px;background:var(--brand);color:#fff}
@@ -398,7 +403,7 @@ main{flex:1;position:relative;overflow:hidden}
       <div id="nCatHint" style="font-size:14.5px;color:var(--mute);margin-top:10px"></div>
       <div id="nPhotoBox"></div>
       <label class="fld"><span>Заглавие</span><input id="nTitle" maxlength="90" placeholder="Например: Няма вода в блока"></label>
-      <label class="fld"><span>Описание</span><textarea id="nBody" maxlength="1500" placeholder="Какво, кога, от колко време. Без имена и телефони."></textarea></label>
+      <label class="fld"><span>Описание</span><textarea id="nBody" maxlength="1500" placeholder="Какво, кога, от колко време. Може да оставите телефон за връзка."></textarea></label>
       <div class="two">
         <label class="fld"><span>Адрес или ориентир</span><input id="nAddr" maxlength="255" placeholder="ул., близо до…"></label>
         <label class="fld"><span>Квартал</span><input id="nHood" maxlength="100" list="hoods" placeholder="по желание"></label>
@@ -408,6 +413,8 @@ main{flex:1;position:relative;overflow:hidden}
         <label class="fld"><span>Начало</span><input type="datetime-local" id="nStart"></label>
         <label class="fld"><span>Край (изтича тогава)</span><input type="datetime-local" id="nEnd"></label>
       </div>
+      <label class="ck" id="nAnonWrap">Публикувай анонимно<input type="checkbox" id="nAnon"></label>
+      <p class="small" id="nAnonHint" style="margin:-4px 0 8px">Другите ще виждат случайно име и аватар. Модераторите виждат истинския автор.</p>
       <div id="nSrcBox" hidden>
         <div class="two">
           <label class="fld"><span>Източник</span><select id="nSource"><option value="citizen">Гражданин</option><option value="vik">ВиК Сливен</option><option value="evn">ЕВН</option><option value="municipality">Община Сливен</option><option value="other">Друг</option></select></label>
@@ -455,8 +462,8 @@ const CATS = [
   {id:'power',name:'Ток',full:'Спиране на ток',fa:'fa-solid fa-bolt',color:'#d99a00',expiry:'end_date',days:null,mod:false,needEnd:true,hint:'Посочете района и до кога. Изчезва от картата в края на срока.'},
   {id:'roadworks',name:'Ремонти',full:'Ремонти и затворени пътища',fa:'fa-solid fa-person-digging',color:'#e8710a',expiry:'end_date',days:14,mod:false,line:true,hint:'Начертайте затворения участък като линия по улицата. Без посочен край изтича след 14 дни.'},
   {id:'issue',name:'Сигнали',full:'Сигнали за проблеми',fa:'fa-solid fa-triangle-exclamation',color:'#d93025',expiry:'manual',days:null,mod:false,hint:'От счупена пейка до нерегламентирано сметище. Остава, докато бъде отбелязано като решено.'},
-  {id:'complaint',name:'Оплаквания',full:'Оплаквания и отговори от обекти',fa:'fa-solid fa-store',color:'#8e44ad',expiry:'activity',days:60,mod:true,hint:'Отбележете обекта. Пишете факти без обиди и имена на служители. Показва се след преглед; собственикът може да отговори.'},
-  {id:'pets',name:'Животни',full:'Изгубени и намерени животни',fa:'fa-solid fa-paw',color:'#2e8b57',expiry:'creation',days:30,mod:true,fuzzy:true,hint:'На картата се показва зона около 300 м, а не точният адрес. Без телефон: хората ще ви пишат в коментарите. Показва се след преглед.'},
+  {id:'complaint',name:'Оплаквания',full:'Оплаквания и отговори от обекти',fa:'fa-solid fa-store',color:'#8e44ad',expiry:'activity',days:60,mod:true,hint:'Отбележете обекта. Пишете факти, без обиди. Показва се след преглед; собственикът може да отговори.'},
+  {id:'pets',name:'Животни',full:'Изгубени и намерени животни',fa:'fa-solid fa-paw',color:'#2e8b57',expiry:'creation',days:30,mod:true,fuzzy:true,hint:'На картата се показва зона около 300 м, а не точният адрес. Може да оставите телефон за връзка. Никога не плащайте предварително на „намерил“ животното. Показва се след преглед.'},
   {id:'question',name:'Въпроси',full:'Въпроси',fa:'fa-solid fa-circle-question',color:'#0f8f97',expiry:'activity',days:30,mod:false,hint:'Питайте съседите. Изтича 30 дни след последния отговор.'},
   {id:'event',name:'Събития',full:'Събития',fa:'fa-solid fa-calendar-days',color:'#c2255c',expiry:'end_date',days:null,mod:true,needEnd:true,hint:'Култура, спорт и срещи. Посочете начало и край. Показва се след преглед и изчезва, когато мине.'}
 ];
@@ -557,7 +564,7 @@ function serverDB(){
     onSnapshot(next){ subs[name].push(next); if(subs[name].length===1 && name==='posts') refresh(); else setTimeout(()=>emit(name),0); return ()=>{}; },
     doc(id){ return dref(name+'/'+(id||'new')); },
     async add(d){
-      if(name==='comments') return after(api('create_comment',{post_id:d.post_id,body:d.body,official:!!d.business_id}));
+      if(name==='comments') return after(api('create_comment',{post_id:d.post_id,body:d.body,official:!!d.business_id,is_anonymous:!!d.is_anonymous}));
       if(name==='reports') return after(api('report',{post_id:d.post_id,reason:d.reason,details:d.details}));
       throw {code:'invalid_argument'};
     }
@@ -592,7 +599,7 @@ function authBox(mode='login'){
   const reg = mode==='register';
   const d=dialog(`<p class="dq">${reg?'Нов профил в „Сливен наблизо“':'Вход в „Сливен наблизо“'}</p>
     <form id="af">
-      ${reg?`<label class="fld"><span>Име за показване</span><input id="aName" maxlength="80" autocomplete="nickname" required></label>`:''}
+      ${reg?`<label class="fld"><span>Име и фамилия (или псевдоним)</span><input id="aName" maxlength="80" autocomplete="nickname" required></label>`:''}
       <label class="fld"><span>Имейл</span><input id="aEmail" type="email" maxlength="255" autocomplete="email" required></label>
       <label class="fld"><span>Парола${reg?' (поне 8 знака)':''}</span><input id="aPass" type="password" minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" required></label>
       ${reg?`<label class="ck small2">Навършил(а) съм 14 години<input type="checkbox" id="aAge"></label>
@@ -619,6 +626,19 @@ function authBox(mode='login'){
 let db=null, user=null, me=null, canMod=false, canWrite=true;
 let posts=[], comments=[], confirms=[], reports=[];
 const names = {sample:'Примерна публикация', deleted:'Изтрит профил'};
+/* Анонимни публикации и коментари: случайно име и аватар, като в групите във Facebook. */
+const ANON_ANIMALS=[['Котарак','fa-cat'],['Пес','fa-dog'],['Гълъб','fa-dove'],['Шаран','fa-fish'],['Жабок','fa-frog'],['Хипопотам','fa-hippo'],['Кон','fa-horse'],['Бобър','fa-otter'],['Гарван','fa-crow'],['Киви','fa-kiwi-bird']];
+const ANON_ADJ=['Тих','Весел','Смел','Мъдър','Бърз','Любопитен','Дружелюбен','Слънчев','Зелен','Сливенски'];
+const ANON_COLORS=['#2e7d5b','#1a73e8','#c2255c','#8e44ad','#e8710a','#0f8f97','#6d4c41','#5c6bc0'];
+function makeAnon(){ const r=n=>Math.floor(Math.random()*n); const [an,ic]=ANON_ANIMALS[r(ANON_ANIMALS.length)];
+  return {anon_name:`${ANON_ADJ[r(ANON_ADJ.length)]} ${an}`, anon_avatar:`${ic}|${ANON_COLORS[r(ANON_COLORS.length)]}`}; }
+const whoName = (o, idKey='author_id') => o && o.is_anonymous ? (o.anon_name||'Анонимен участник') : (names[o?.[idKey]]||'Гражданин');
+function avatarHTML(o, idKey='author_id'){
+  if(o && o.is_anonymous){ const [ic,col]=String(o.anon_avatar||'fa-user-secret|#5d6b63').split('|'); const icon=/^fa-[a-z-]+$/.test(ic)?ic:'fa-user-secret'; const color=/^#[0-9a-f]{6}$/i.test(col)?col:'#5d6b63';
+    return `<span class="av sm anon" style="background:${color}" title="Анонимно"><i class="fa-solid ${icon}" aria-hidden="true"></i></span>`; }
+  return `<span class="av sm">${esc((names[o?.[idKey]]||'?')[0].toUpperCase())}</span>`;
+}
+const realAuthorNote = o => o && o.is_anonymous && canMod && o.real_author_name ? ` <span class="small">(вижда се само от модератори: ${esc(o.real_author_name)})</span>` : '';
 const F0 = {cats:[], mine:false, hideMine:false, conf:true, neu:true, res:false, exp:false, photo:false, official:false, date:'any', sort:'new'};
 let F = {...F0, ...lsGet('sn-filter',{})}; F.cats = Array.isArray(F.cats)?F.cats.filter(c=>CAT[c]):[];
 let chip = 'all', q = '', exploreView = lsGet('sn-view','map'), exploreTab='posts', mineView='grid', mineTab='posts';
@@ -725,7 +745,7 @@ function renderExplore(){
   }
   if(exploreTab==='people'){
     show('explorePeople');
-    const by={}; list.forEach(p=>by[p.author_id]=(by[p.author_id]||0)+1);
+    const by={}; list.forEach(p=>{ const k=p.is_anonymous?'__anon':p.author_id; by[k]=(by[k]||0)+1; }); names.__anon='Анонимни публикации';
     const ids2=Object.keys(by).sort((a,b)=>by[b]-by[a]);
     $('#explorePeople').innerHTML = ids2.length ? ids2.map(id=>`<div class="row"><span class="av sm">${esc((names[id]||'?')[0].toUpperCase())}</span><span class="mid"><span class="t">${esc(names[id]||'Гражданин')}</span></span><span class="r"><b class="big">${by[id]}</b>публикации</span></div>`).join('') : emptyHTML('Все още няма автори с тези филтри.');
     resolveNames(ids2);
@@ -769,7 +789,7 @@ function renderActivity(){
                ...confirms.filter(c=>mine.has(c.post_id) && c.user_id!==me).map(c=>({...c,kind:'k',who:c.user_id}))].sort((a,b)=>b.created_at-a.created_at).slice(0,100);
   resolveNames(items.map(i=>i.who));
   $('#activityList').innerHTML = items.length ? items.map(i=>{ const p=posts.find(x=>x.id===i.post_id); if(!p) return '';
-    return `<button class="row" data-post="${esc(p.id)}"><span class="thumb">${art(p)}</span><span class="mid"><span class="t">${esc(names[i.who]||'Гражданин')} ${i.kind==='c'?(i.business_id?'отговори от името на обекта':'коментира'):'потвърди'}</span><span class="a">${esc(i.kind==='c'?i.body:p.title)}</span></span><span class="r">${rel(i.created_at)}</span></button>`; }).join('') : emptyHTML('Тук ще виждате коментари и потвърждения по вашите публикации и по тези, които следите.');
+    return `<button class="row" data-post="${esc(p.id)}"><span class="thumb">${art(p)}</span><span class="mid"><span class="t">${esc(i.kind==='c'?whoName(i):(names[i.who]||'Гражданин'))} ${i.kind==='c'?(i.business_id?'отговори от името на обекта':'коментира'):'потвърди'}</span><span class="a">${esc(i.kind==='c'?i.body:p.title)}</span></span><span class="r">${rel(i.created_at)}</span></button>`; }).join('') : emptyHTML('Тук ще виждате коментари и потвърждения по вашите публикации и по тези, които следите.');
 }
 
 function renderPending(){
@@ -833,6 +853,8 @@ function buildStyle(kind){
     style.sources.dem3d = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], minzoom:8, maxzoom:12, bounds:DEM_BOUNDS, tileSize:256};
     style.sources.contours = {type:'vector', minzoom:8, maxzoom:15, bounds:DEM_BOUNDS, tiles:[DEM.contourProtocolUrl({multiplier:1, thresholds:{9:[200,1000],11:[100,500],12:[50,250],13:[20,100],15:[10,50]}, elevationKey:'ele', levelKey:'level', contourLayer:'contours'})]};
     const at = re => { const i=layers.findIndex(l=>re.test(l.id)); return i<0?layers.length:i; };
+    style.sources.tint = {type:'raster', tiles:[abs('relief/')+'{z}/{x}/{y}.jpg'], minzoom:8, maxzoom:12, bounds:DEM_BOUNDS, tileSize:256};
+    layers.splice(at(/^water/), 0, {id:'relief-tint', type:'raster', source:'tint', paint:{'raster-opacity':d?0.55:0.85, 'raster-resampling':'linear'}});
     layers.splice(at(/^water/), 0, {id:'hillshade', type:'hillshade', source:'dem', paint:{'hillshade-exaggeration':0.55,'hillshade-shadow-color':d?'#000':'#4a5a52','hillshade-highlight-color':d?'#2b3530':'#ffffff','hillshade-accent-color':d?'#111':'#6f7f76'}});
     layers.splice(at(/^hillshade$/)+1, 0,
       {id:'contours', type:'line', source:'contours', 'source-layer':'contours', paint:{'line-color':d?'rgba(200,170,120,.45)':'rgba(140,95,40,.45)','line-width':['match',['get','level'],1,1.2,0.6]}});
@@ -1078,13 +1100,14 @@ function renderPost(id, soft=false){
       </tbody></table>
       ${p.sample?`<p class="small">Примерна публикация за демонстрация.</p>`:''}
     </div>`;
-  const cmtTab = `<div class="sect">${cm.length?cm.map(x=>`<div class="cmt ${x.business_id?'off':''}"><div class="h"><b>${esc(names[x.author_id]||'Гражданин')}</b>${x.business_id?`<span class="tag">Официален отговор${x.business_name?' · '+esc(x.business_name):' на обекта'}</span>`:''}<span style="margin-left:auto">${rel(x.created_at)}</span></div><p>${esc(x.body)}</p>${(canMod||x.author_id===me)?`<button data-delc="${esc(x.id)}" class="lnk">Изтрий</button>`:''}</div>`).join(''):`<p class="small">Още няма коментари.</p>`}
-      ${me && canWrite && !['hidden','rejected'].includes(s) ? `<label class="fld"><span>Вашият коментар</span><textarea id="cText" maxlength="800" placeholder="Без имена и телефони"></textarea></label>
+  const cmtTab = `<div class="sect">${cm.length?cm.map(x=>`<div class="cmt ${x.business_id?'off':''}"><div class="h">${avatarHTML(x)}<b>${esc(whoName(x))}</b>${realAuthorNote(x)}${x.business_id?`<span class="tag">Официален отговор${x.business_name?' · '+esc(x.business_name):' на обекта'}</span>`:''}<span style="margin-left:auto">${rel(x.created_at)}</span></div><p>${esc(x.body)}</p>${(canMod||x.author_id===me)?`<button data-delc="${esc(x.id)}" class="lnk">Изтрий</button>`:''}</div>`).join(''):`<p class="small">Още няма коментари.</p>`}
+      ${me && canWrite && !['hidden','rejected'].includes(s) ? `<label class="fld"><span>Вашият коментар</span><textarea id="cText" maxlength="800" placeholder="Напишете коментар"></textarea></label>
       ${p.category==='complaint'?(()=>{ const can = MODE==='server' ? !!myBusiness : canMod; return `<label class="ck small2">Отговарям официално от името на ${MODE==='server'&&myBusiness?`„${esc(myBusiness)}“`:'обекта'}${can?'':' (само за проверени представители)'}<input type="checkbox" id="cOff" ${can?'':'disabled'}></label>`; })():''}
+      <label class="ck small2">Коментирай анонимно<input type="checkbox" id="cAnon"></label>
       <button class="btn" id="cSend">Изпрати</button>` : !me ? `<p class="small">За да коментирате, ${MODE==='server'?'<button class="lnk" data-login>влезте в профила си</button>':'влезте в профила си'}.</p>` : ''}</div>`;
   const followTab = `<div class="sect"><p>Следените публикации се появяват в „Активност“, когато някой коментира.</p><button class="btn ${following.has(p.id)?'':'ghost'}" id="aFollow">${following.has(p.id)?'★ Следите тази публикация':'☆ Следи публикацията'}</button></div>`;
   body.innerHTML = `
-    <div class="dhd"><span class="av sm">${esc((names[p.author_id]||'?')[0].toUpperCase())}</span><span class="who">${esc(names[p.author_id]||'Гражданин')}</span><span>${fmtDate(p.created_at)} · ${new Date(p.created_at).toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'})}</span></div>
+    <div class="dhd">${avatarHTML(p)}<span class="who">${esc(whoName(p))}${p.is_anonymous?'<span class="anonbadge">Анонимно</span>':''}${realAuthorNote(p)}</span><span>${fmtDate(p.created_at)} · ${new Date(p.created_at).toLocaleTimeString('bg-BG',{hour:'2-digit',minute:'2-digit'})}</span></div>
     <div class="hero">${art(p)}</div>
     <div class="tname"><span class="dot" style="background:${c.color}">${glyph(p.category)}</span><span style="flex:1"><b>${esc(p.title)}</b><span>${c.full}</span></span><span class="pill" style="background:${STATE[s][1]}">${STATE[s][0]}</span></div>
     <div class="tabs3"><button data-pt="info" class="${postTab==='info'?'on':''}" aria-label="Информация">${ICON.info}</button><button data-pt="cmt" class="${postTab==='cmt'?'on':''}" aria-label="Коментари">${ICON.chat}${cm.length?` <span class="cn">${cm.length}</span>`:''}</button><button data-pt="fav" class="${postTab==='fav'?'on':''}" aria-label="Следи">${ICON.star}</button></div>
@@ -1132,9 +1155,9 @@ function bindPostActions(p){
   on('aReport',()=>reportBox(p));
   on('aFollow',()=>{ following.has(p.id)?following.delete(p.id):following.add(p.id); lsSet('sn-follow',[...following]); renderPost(p.id,true); });
   on('cSend',async()=>{ const t=$('#cText').value.trim(); if(!t) return;
-    if(/(\+?359|0)[\s\-]?8[789]\d[\s\-]?\d{3}[\s\-]?\d{3}/.test(t)) return toast('Махнете телефонния номер от коментара.');
     const off=!!($('#cOff')&&$('#cOff').checked&&(MODE==='server'?!!myBusiness:canMod)); const btn=$('#cSend'); btn.disabled=true;
-    const ok=await safeWrite(()=>db.collection('comments').add({post_id:p.id,author_id:me,business_id:off?'verified':null,parent_id:null,body:t.slice(0,800),status:'visible',created_at:now()}),'Коментарът е публикуван');
+    const anon=!!($('#cAnon')&&$('#cAnon').checked) && !off;
+    const ok=await safeWrite(()=>db.collection('comments').add({post_id:p.id,author_id:me,business_id:off?'verified':null,parent_id:null,body:t.slice(0,800),status:'visible',created_at:now(),is_anonymous:anon,...(anon?makeAnon():{})}),'Коментарът е публикуван');
     if(ok) safeWrite(()=>ref().update({last_activity_at:now()}));
     btn.disabled=false; if(ok&&$('#cText')) $('#cText').value=''; });
   $('#pBody').querySelectorAll('[data-delc]').forEach(b=>b.addEventListener('click',()=>safeWrite(()=>db.doc('comments/'+b.dataset.delc).delete(),'Коментарът е изтрит')));
@@ -1170,7 +1193,7 @@ function shrink(file){
 function openNew(photo){
   NP={cat: chip!=='all'?chip:null, photo, lat:NEW_AT?NEW_AT.lat:null, lng:NEW_AT?NEW_AT.lng:null, line:[]};
   const startAt = NEW_AT; NEW_AT=null;
-  ['nTitle','nBody','nAddr','nHood','nSrcName','nSrc','nStart','nEnd'].forEach(id=>$('#'+id).value=''); $('#nSource').value='citizen'; $('#nErr').textContent='';
+  ['nTitle','nBody','nAddr','nHood','nSrcName','nSrc','nStart','nEnd'].forEach(id=>$('#'+id).value=''); $('#nAnon').checked=false; $('#nSource').value='citizen'; $('#nErr').textContent='';
   $('#nSrcBox').hidden=!canMod;
   renderNewCats(); renderPhoto(); setNewCat(NP.cat);
   openLayer('L-new');
@@ -1216,7 +1239,6 @@ $('#nSave').addEventListener('click',async()=>{
   if(title.length<4) return err.textContent='Напишете заглавие (поне 4 знака).';
   if(NP.lat==null) return err.textContent='Отбележете мястото на картата.';
   if(c.line && NP.line.length<2) return err.textContent='Начертайте участъка с поне две точки.';
-  if(/(\+?359|0)[\s\-]?8[789]\d[\s\-]?\d{3}[\s\-]?\d{3}/.test(title+' '+text)) return err.textContent='Махнете телефонния номер. Хората ще ви пишат в коментарите.';
   const tm=c.expiry==='end_date';
   const st=tm&&$('#nStart').value?new Date($('#nStart').value).getTime():null, en=tm&&$('#nEnd').value?new Date($('#nEnd').value).getTime():null;
   if(c.needEnd && !en) return err.textContent='Посочете до кога важи (край).';
@@ -1229,6 +1251,7 @@ $('#nSave').addEventListener('click',async()=>{
     starts_at:st, ends_at:en, photo:NP.photo||null, author_id:me,
     source:SOURCES[src]?src:'citizen', source_name: canMod?$('#nSrcName').value.trim().slice(0,150):'', source_url: canMod&&/^https:\/\//.test(srcUrl)?srcUrl.slice(0,1000):'',
     status: c.mod && !canMod ? 'pending':'active', moderation_note:'', created_at:t, last_activity_at:t};
+  if($('#nAnon').checked && src==='citizen'){ doc.is_anonymous=true; Object.assign(doc, makeAnon()); }
   const btn=$('#nSave'); btn.disabled=true; btn.textContent='Публикуване…';
   const id='p'+t.toString(36)+Math.random().toString(36).slice(2,7);
   const ok=await safeWrite(()=>db.doc('posts/'+id).set(doc), doc.status==='pending'?'Изпратено за преглед. Ще се появи след одобрение.':'Публикувано!');
