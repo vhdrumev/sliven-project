@@ -117,11 +117,33 @@ main{flex:1;position:relative;overflow:hidden}
 .dlg{z-index:70;background:var(--scrim);align-items:center;justify-content:center;padding:16px}
 .dlg .box{background:var(--card);border-radius:14px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
 .dq{margin:0 0 12px;font-size:17px}
-.mkw{width:34px;height:34px;cursor:pointer}
-.mk{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
-.mk span{display:block;transform:rotate(45deg);color:#fff;font-size:15px;line-height:1}
-.mk.off{opacity:.55;filter:grayscale(.6)}
-.cl{min-width:40px;height:40px;padding:0 8px;border-radius:20px;background:var(--brand);color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;font-size:15px}
+.pinw{cursor:pointer}
+.pin{position:relative;width:34px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transform-origin:50% 100%;transition:transform .12s}
+.pinw:hover .pin,.pin.sel{transform:scale(1.18)}
+.pin svg{position:absolute;inset:0;width:100%;height:100%}
+.pin i{position:absolute;left:0;right:0;top:9px;text-align:center;color:#fff;font-size:14px;line-height:1}
+.pin.off{opacity:.8}.pin.off path{fill:#8d9692}
+.drop{width:18px;height:18px;border-radius:50%;background:#d93025;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cl{display:grid;place-items:center;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:14px;border:2px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 25%,transparent),0 2px 6px rgba(0,0,0,.3);cursor:pointer}
+.layers{position:absolute;left:12px;bottom:108px;z-index:3;display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
+@media(min-width:900px){.layers{bottom:24px}}
+.lbtn{width:74px;height:74px;border-radius:10px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);overflow:hidden;position:relative;background:#e8ece6;padding:0}
+.lbtn svg{position:absolute;inset:0;width:100%;height:100%}
+.lbtn span{position:absolute;left:0;right:0;bottom:0;padding:3px 0;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.b3d{height:40px;min-width:48px;padding:0 12px;border-radius:20px;background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.b3d.on{background:var(--brand);color:#fff}
+.elev{position:absolute;left:10px;top:10px;z-index:2;max-width:calc(100% - 70px);background:var(--card);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--mute);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#place{position:absolute;left:12px;right:12px;bottom:100px;z-index:5;background:var(--card);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:14px 16px 12px;max-width:460px}
+@media(min-width:900px){#place{bottom:24px;left:100px}}
+#place h3{margin:0 32px 2px 0;font-size:17px;font-weight:600}
+#place .sub{font-size:14px;color:var(--mute)}
+#place .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#place .row2 a,#place .row2 button{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);font-size:14.5px;font-weight:600;color:var(--brand);text-decoration:none;background:var(--card)}
+#place .row2 .pri{background:var(--brand);border-color:var(--brand);color:#fff}
+#place .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border-radius:50%;color:var(--mute);font-size:18px}
+.svwrap{flex:1;position:relative;background:#000}
+.svb{display:flex!important;align-items:center;justify-content:center;gap:8px;text-decoration:none;width:auto!important;flex:1 1 180px}
+.svwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .maplibregl-ctrl-attrib{font-size:11px}
 </style>
 <main>
@@ -129,7 +151,13 @@ main{flex:1;position:relative;overflow:hidden}
   <section class="screen on" id="s-explore">
     <div id="exploreMapView" style="flex:1;display:flex;flex-direction:column;position:relative">
       <div id="mapWrap">
-        <div id="map"><div class="note" id="mapNote">Временна основа без улици. Картата на Сливен ще се зареди тук.</div></div>
+        <div id="map"><div class="note" id="mapNote">Временна основа без улици. Картата на Сливен ще се зареди тук.</div><div class="elev" id="elevNote" hidden>Натиснете място, за да видите надморската височина</div>
+          <div class="layers" id="layers" hidden>
+            <button class="lbtn" id="layerBtn" aria-label="Смени вида на картата"></button>
+            <button class="b3d" id="btn3d" hidden aria-pressed="false">3D</button>
+          </div>
+          <div id="place" hidden role="dialog" aria-label="Избрано място"></div>
+        </div>
         <aside id="side"></aside>
       </div>
       <div id="sheet"><button id="sheetHead"><b id="sheetCount">Публикации</b><span>Издърпайте или натиснете за списъка</span></button><div id="sheetList"></div></div>
@@ -325,6 +353,12 @@ main{flex:1;position:relative;overflow:hidden}
   <div class="body" id="pBody"></div>
 </div>
 
+<!-- УЛИЧНО НИВО -->
+<div class="layer" id="L-sv">
+  <header class="bar"><button class="ib" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><h1>Улично ниво</h1><a class="ib" id="svOut" target="_blank" rel="noopener" aria-label="Отвори в Google Карти"><svg class="i" viewBox="0 0 24 24"><path d="M14 3v2h3.6l-9.8 9.8 1.4 1.4L19 6.4V10h2V3zm5 16H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2z"/></svg></a></header>
+  <div class="svwrap" id="svWrap"></div>
+</div>
+
 <!-- КАРТА НА ЦЯЛ ЕКРАН -->
 <div class="layer" id="L-loc">
   <header class="bar"><button class="ib" data-close aria-label="Назад"><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><h1>Местоположение</h1></header>
@@ -397,12 +431,17 @@ main{flex:1;position:relative;overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/supercluster@8.0.1/dist/supercluster.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@protomaps/basemaps@5.7.2/dist/basemaps.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
 <script>
 {
 /* ---------- настройки ---------- */
 // Картата на Сливен: извадка от OpenStreetMap (Protomaps) с шрифтове и иконки в content/asset/map/
 const MAP_FILES = (window.claude && typeof window.claude.use === 'function') ? './map/' : '../asset/map/';
 let MAP_STYLE_URL = null;   // попълва се от loadMapStyle(), ако файловете на картата са налични
+// Релеф: височинни данни (Mapzen Terrain Tiles в AWS, свободни). Зареждат се направо от браузъра.
+const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+// Улично ниво вътре в сайта: ключ за Google Maps Embed API (безплатен). Без ключ се отваря Google Карти в нов раздел.
+const STREETVIEW_EMBED_KEY = '';
 const CENTER = [26.3225, 42.6824], ZOOM = 13.2;
 const IN_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
 // Пътят до API на сървъра (api/map.php в корена на проекта), спрямо content/view/map.html
@@ -414,12 +453,12 @@ let MODE = IN_ARTIFACT ? 'artifact' : (/^https?:$/.test(location.protocol) ? 'se
 const CATS = [
   {id:'water',name:'Вода',full:'Спиране на вода',fa:'fa-solid fa-droplet',color:'#1a73e8',expiry:'end_date',days:null,mod:false,needEnd:true,hint:'Посочете района и до кога. Изчезва от картата в края на срока.'},
   {id:'power',name:'Ток',full:'Спиране на ток',fa:'fa-solid fa-bolt',color:'#d99a00',expiry:'end_date',days:null,mod:false,needEnd:true,hint:'Посочете района и до кога. Изчезва от картата в края на срока.'},
-  {id:'roadworks',name:'Ремонти',full:'Ремонти и затворени пътища',fa:'fa-solid fa-road-barrier',color:'#e8710a',expiry:'end_date',days:14,mod:false,line:true,hint:'Начертайте затворения участък като линия по улицата. Без посочен край изтича след 14 дни.'},
-  {id:'issue',name:'Сигнали',full:'Сигнали за проблеми',fa:'fa-regular fa-message',color:'#d93025',expiry:'manual',days:null,mod:false,hint:'От счупена пейка до нерегламентирано сметище. Остава, докато бъде отбелязано като решено.'},
+  {id:'roadworks',name:'Ремонти',full:'Ремонти и затворени пътища',fa:'fa-solid fa-person-digging',color:'#e8710a',expiry:'end_date',days:14,mod:false,line:true,hint:'Начертайте затворения участък като линия по улицата. Без посочен край изтича след 14 дни.'},
+  {id:'issue',name:'Сигнали',full:'Сигнали за проблеми',fa:'fa-solid fa-triangle-exclamation',color:'#d93025',expiry:'manual',days:null,mod:false,hint:'От счупена пейка до нерегламентирано сметище. Остава, докато бъде отбелязано като решено.'},
   {id:'complaint',name:'Оплаквания',full:'Оплаквания и отговори от обекти',fa:'fa-solid fa-store',color:'#8e44ad',expiry:'activity',days:60,mod:true,hint:'Отбележете обекта. Пишете факти без обиди и имена на служители. Показва се след преглед; собственикът може да отговори.'},
   {id:'pets',name:'Животни',full:'Изгубени и намерени животни',fa:'fa-solid fa-paw',color:'#2e8b57',expiry:'creation',days:30,mod:true,fuzzy:true,hint:'На картата се показва зона около 300 м, а не точният адрес. Без телефон: хората ще ви пишат в коментарите. Показва се след преглед.'},
-  {id:'question',name:'Въпроси',full:'Въпроси',fa:'fa-regular fa-circle-question',color:'#0f8f97',expiry:'activity',days:30,mod:false,hint:'Питайте съседите. Изтича 30 дни след последния отговор.'},
-  {id:'event',name:'Събития',full:'Събития',fa:'fa-regular fa-calendar',color:'#c2255c',expiry:'end_date',days:null,mod:true,needEnd:true,hint:'Култура, спорт и срещи. Посочете начало и край. Показва се след преглед и изчезва, когато мине.'}
+  {id:'question',name:'Въпроси',full:'Въпроси',fa:'fa-solid fa-circle-question',color:'#0f8f97',expiry:'activity',days:30,mod:false,hint:'Питайте съседите. Изтича 30 дни след последния отговор.'},
+  {id:'event',name:'Събития',full:'Събития',fa:'fa-solid fa-calendar-days',color:'#c2255c',expiry:'end_date',days:null,mod:true,needEnd:true,hint:'Култура, спорт и срещи. Посочете начало и край. Показва се след преглед и изчезва, когато мине.'}
 ];
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 const SOURCES = {citizen:'Гражданин',vik:'ВиК Сливен',evn:'ЕВН',municipality:'Община Сливен',other:'Друг източник'};
@@ -772,13 +811,98 @@ async function loadMapStyle(){
     if(r.status!==206) return;   // сървърът трябва да поддържа частично четене (Range)
     const protocol = new pmtiles.Protocol();
     maplibregl.addProtocol('pmtiles', protocol.tile);
-    const d = isDark();
-    const abs = path => new URL(MAP_FILES+path, location.href).href.replace(/%7B/g,'{').replace(/%7D/g,'}');
-    MAP_STYLE_URL = {version:8, glyphs:abs('fonts/{fontstack}/{range}.pbf'), sprite:abs('sprites/'+(d?'dark':'light')),
-      sources:{protomaps:{type:'vector', url:'pmtiles://'+tiles, attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>'}},
-      layers: basemaps.layers('protomaps', basemaps.namedFlavor(d?'dark':'light'), {lang:'bg'})};
+    BASE_TILES = tiles;
+    if(window.mlcontour && !IN_ARTIFACT){
+      DEM = new mlcontour.DemSource({url:DEM_URL, encoding:'terrarium', maxzoom:13, worker:true});
+      DEM.setupMaplibre(maplibregl);
+    }
+    MAP_STYLE_URL = buildStyle('map');
   }catch(e){ MAP_STYLE_URL=null; }
 }
+let BASE_TILES=null, DEM=null, mapKind=lsGet('sn-kind','map'), is3d=false;
+function buildStyle(kind){
+  const d = isDark();
+  const abs = path => new URL(MAP_FILES+path, location.href).href.replace(/%7B/g,'{').replace(/%7D/g,'}');
+  const relief = kind==='relief' && DEM;
+  const layers = basemaps.layers('protomaps', basemaps.namedFlavor(d?'dark':(relief?'white':'light')), {lang:'bg'});
+  const style = {version:8, glyphs:abs('fonts/{fontstack}/{range}.pbf'), sprite:abs('sprites/'+(d?'dark':'light')),
+    sources:{protomaps:{type:'vector', url:'pmtiles://'+BASE_TILES, attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>'}}, layers};
+  if(relief){
+    style.sources.dem = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], maxzoom:13, tileSize:256, attribution:'Релеф: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>'};
+    style.sources.dem3d = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], maxzoom:13, tileSize:256};
+    style.sources.contours = {type:'vector', maxzoom:15, tiles:[DEM.contourProtocolUrl({multiplier:1, thresholds:{9:[200,1000],11:[100,500],12:[50,250],13:[20,100],15:[10,50]}, elevationKey:'ele', levelKey:'level', contourLayer:'contours'})]};
+    const at = re => { const i=layers.findIndex(l=>re.test(l.id)); return i<0?layers.length:i; };
+    layers.splice(at(/^water/), 0, {id:'hillshade', type:'hillshade', source:'dem', paint:{'hillshade-exaggeration':0.55,'hillshade-shadow-color':d?'#000':'#4a5a52','hillshade-highlight-color':d?'#2b3530':'#ffffff','hillshade-accent-color':d?'#111':'#6f7f76'}});
+    layers.splice(at(/^hillshade$/)+1, 0,
+      {id:'contours', type:'line', source:'contours', 'source-layer':'contours', paint:{'line-color':d?'rgba(200,170,120,.45)':'rgba(140,95,40,.45)','line-width':['match',['get','level'],1,1.2,0.6]}});
+    layers.push({id:'contour-labels', type:'symbol', source:'contours', 'source-layer':'contours', filter:['>',['get','level'],0],
+      layout:{'symbol-placement':'line','text-size':11,'text-field':['concat',['number-format',['get','ele'],{}],' м'],'text-font':['Noto Sans Regular']},
+      paint:{'text-color':d?'#d9c39a':'#7a5326','text-halo-color':d?'#111':'#fff','text-halo-width':1.5}});
+  }
+  return style;
+}
+function setMapKind(kind){
+  if(!map || !BASE_TILES) return;
+  if(kind==='relief' && !DEM){ toast('Релефът не е наличен в тази версия.'); return; }
+  mapKind=kind; lsSet('sn-kind',kind);
+  if(is3d && kind!=='relief') toggle3d(false);
+  map.setStyle(buildStyle(kind));
+  updateLayerUi();
+}
+function updateLayerUi(){
+  const next = mapKind==='relief' ? 'map' : 'relief';
+  $('#layerBtn').innerHTML = (next==='relief'
+    ? '<svg viewBox="0 0 74 74"><rect width="74" height="74" fill="#e9e4d8"/><path d="M0 52C14 40 22 30 34 34S56 20 74 14" stroke="#b08a5a" stroke-width="1.5" fill="none"/><path d="M0 62C16 52 26 44 38 46S60 34 74 28" stroke="#b08a5a" stroke-width="1.5" fill="none"/><path d="M8 74C20 64 30 58 42 60S64 50 74 44" stroke="#b08a5a" stroke-width="1.5" fill="none"/><path d="M14 26l12-14 10 10 8-6 12 14z" fill="#9aa79f"/></svg><span>Релеф</span>'
+    : '<svg viewBox="0 0 74 74"><rect width="74" height="74" fill="#eef1ec"/><rect x="40" y="6" width="22" height="18" fill="#cfe5d3"/><path d="M0 48h74M28 0v74M0 20l74 34" stroke="#fff" stroke-width="5"/><path d="M0 48h74" stroke="#f5c26b" stroke-width="3"/><path d="M52 74c2-10 10-14 22-16" stroke="#a9d0f5" stroke-width="5" fill="none"/></svg><span>Карта</span>');
+  $('#layerBtn').setAttribute('aria-label', next==='relief'?'Покажи релефа':'Покажи картата с улиците');
+  $('#btn3d').hidden = mapKind!=='relief';
+  $('#btn3d').classList.toggle('on', is3d); $('#btn3d').setAttribute('aria-pressed', String(is3d));
+  $('#elevNote').hidden = mapKind!=='relief';
+}
+function toggle3d(on){
+  if(!map) return;
+  is3d = on===undefined ? !is3d : on;
+  if(is3d){ if(map.getSource('dem3d')) map.setTerrain({source:'dem3d', exaggeration:1.5}); map.easeTo({pitch:60, duration:800}); }
+  else { try{ map.setTerrain(null); }catch(e){} map.easeTo({pitch:0, bearing:0, duration:600}); }
+  updateLayerUi();
+}
+/* Надморска височина в точка: чете пиксела от височинната плочка (zoom 12, около 30 м точност). */
+async function elevationAt(lng, lat){
+  if(!DEM) return null;
+  const z=12, n=2**z, xf=(lng+180)/360*n, r=lat*Math.PI/180, yf=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
+  const x=Math.floor(xf), y=Math.floor(yf);
+  try{ const t=await DEM.getDemTile(z,x,y); const px=Math.min(t.width-1,Math.floor((xf-x)*t.width)), py=Math.min(t.height-1,Math.floor((yf-y)*t.height)); const v=t.data[py*t.width+px]; return Number.isFinite(v)?Math.round(v):null; }
+  catch(e){ return null; }
+}
+const svUrl = (lat,lng) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}`;
+function openStreetView(lat,lng){
+  $('#svOut').href = svUrl(lat,lng);
+  $('#svWrap').innerHTML = `<iframe title="Улично ниво" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(STREETVIEW_EMBED_KEY)}&location=${lat.toFixed(6)},${lng.toFixed(6)}&fov=90"></iframe>`;
+  openLayer('L-sv');
+}
+const svButton = (lat,lng,cls='') => STREETVIEW_EMBED_KEY && !IN_ARTIFACT
+  ? `<button class="${cls}" data-sv="${lat},${lng}"><i class="fa-solid fa-street-view" aria-hidden="true"></i>Улично ниво</button>`
+  : `<a class="${cls}" href="${svUrl(lat,lng)}" target="_blank" rel="noopener"><i class="fa-solid fa-street-view" aria-hidden="true"></i>Улично ниво</a>`;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-sv]'); if(!b) return; const [la,ln]=b.dataset.sv.split(',').map(Number); openStreetView(la,ln); });
+
+/* Карта на избрано място (като в Google Карти): улично ниво, височина, нова публикация тук. */
+let dropMarker=null, NEW_AT=null;
+async function showPlace(lng,lat){
+  if(dropMarker) dropMarker.remove();
+  const el=document.createElement('div'); el.className='drop';
+  dropMarker=new maplibregl.Marker({element:el}).setLngLat([lng,lat]).addTo(map);
+  const box=$('#place'); box.hidden=false;
+  const draw = elev => { box.innerHTML = `<button class="x" id="placeX" aria-label="Затвори">✕</button>
+    <h3>Избрано място</h3>
+    <div class="sub">${lat.toFixed(5)}, ${lng.toFixed(5)}${elev==null?(DEM?' · височината се изчислява…':''):` · <b>${elev} м</b> надморска височина`}</div>
+    <div class="row2">${svButton(lat,lng,'pri')}<button id="placeNew"><i class="fa-solid fa-plus" aria-hidden="true"></i>Публикувай тук</button></div>`;
+    $('#placeX').onclick=hidePlace; $('#placeNew').onclick=()=>{ NEW_AT={lng,lat}; hidePlace(); startNew(); }; };
+  draw(null);
+  if(DEM){ const e=await elevationAt(lng,lat); if(!box.hidden) draw(e==null?'—':e); }
+}
+function hidePlace(){ $('#place').hidden=true; if(dropMarker){ dropMarker.remove(); dropMarker=null; } }
+$('#layerBtn').addEventListener('click',()=>setMapKind(mapKind==='relief'?'map':'relief'));
+$('#btn3d').addEventListener('click',()=>toggle3d());
 function baseStyle(){
   const d=isDark();
   return {version:8,sources:{grid:{type:'geojson',data:gridGeo()}},layers:[
@@ -800,14 +924,19 @@ function makeMap(container, opts={}){
   m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
   return m;
 }
-function markerEl(cat, off){ const el=document.createElement('div'); el.className='mk'+(off?' off':''); el.style.background=CAT[cat]?.color||'#555'; el.innerHTML=`<span>${glyph(cat)}</span>`; return el; }
+const PIN='M17 1.5C8.4 1.5 1.5 8.3 1.5 16.7c0 10.9 13.7 23.5 14.6 24.4a1.3 1.3 0 0 0 1.8 0c.9-.9 14.6-13.5 14.6-24.4C32.5 8.3 25.6 1.5 17 1.5z';
+function markerEl(cat, off){ const el=document.createElement('div'); el.className='pinw';
+  el.innerHTML=`<div class="pin${off?' off':''}"><svg viewBox="0 0 34 44" aria-hidden="true"><path d="${PIN}" fill="${CAT[cat]?.color||'#5d6b63'}" stroke="#fff" stroke-width="2"/></svg>${glyph(cat)}</div>`; return el; }
 
 let map=null, mapReady=false, markers=new Map(), clusterIdx=null, lastList=[];
 function initMap(){
   if(map||!window.maplibregl) return;
   map = makeMap('map'); if(!map) return;
-  if(MAP_STYLE_URL) $('#mapNote').hidden=true;
-  map.on('load',()=>{ addOverlays(map); mapReady=true; renderMap(lastList); });
+  if(MAP_STYLE_URL){ $('#mapNote').hidden=true; $('#layers').hidden=false;
+    if(!IN_ARTIFACT) map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}, trackUserLocation:false}),'top-right');
+    updateLayerUi(); if(mapKind==='relief') map.once('load',()=>setMapKind('relief')); }
+  map.on('style.load',()=>{ if(!map.getSource('lines')) addOverlays(map); mapReady=true; renderMap(lastList); });
+  map.on('click',e=>{ if(e.defaultPrevented) return; const ls=['lines','zones-f'].filter(l=>map.getLayer(l)); if(ls.length && map.queryRenderedFeatures(e.point,{layers:ls}).length) return; if(MAP_STYLE_URL) showPlace(e.lngLat.lng, e.lngLat.lat); });
   map.on('moveend',()=>drawMarkers());
   ['lines','zones-f'].forEach(l=>{ map.on('click',l,e=>{ const id=e.features?.[0]?.properties?.id; if(id) openPost(id); }); map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer'); map.on('mouseleave',l,()=>map.getCanvas().style.cursor=''); });
 }
@@ -835,14 +964,14 @@ function drawMarkers(){
     keep.add(key); if(markers.has(key)) continue;
     let el;
     if(pr.cluster){
-      el=document.createElement('div'); el.className='cl'; el.textContent=pr.point_count;
+      el=document.createElement('div'); el.className='cl'; el.textContent=pr.point_count; const sz=Math.min(56, 30+Math.log2(pr.point_count)*6); el.style.width=el.style.height=sz+'px';
       el.addEventListener('click',ev=>{ ev.stopPropagation(); map.easeTo({center:[lng,lat],zoom:Math.min(clusterIdx.getClusterExpansionZoom(pr.cluster_id),18)}); });
     } else {
       const p=posts.find(x=>x.id===pr.id); if(!p) continue;
       const s=stateOf(p); el=markerEl(p.category, s==='expired'||s==='resolved'); el.title=p.title;
       el.addEventListener('click',ev=>{ ev.stopPropagation(); openPost(p.id); });
     }
-    markers.set(key, new maplibregl.Marker({element:el, anchor: pr.cluster?'center':'bottom-left', offset: pr.cluster?[0,0]:[-4,4]}).setLngLat([lng,lat]).addTo(map));
+    markers.set(key, new maplibregl.Marker({element:el, anchor: pr.cluster?'center':'bottom'}).setLngLat([lng,lat]).addTo(map));
   }
   for(const [k,mk] of markers){ if(!keep.has(k)){ mk.remove(); markers.delete(k); } }
 }
@@ -870,6 +999,7 @@ function openLayer(id){ $('#'+id).classList.add('on'); stack.push(id); }
 function closeLayer(){ const id=stack.pop(); if(!id) return; $('#'+id).classList.remove('on');
   if(id==='L-post'){ openPostId=null; if(miniMap){ miniMap.remove(); miniMap=null; } }
   if(id==='L-loc'&&locMap){ locMap.remove(); locMap=null; }
+  if(id==='L-sv') $('#svWrap').innerHTML='';
   if(id==='L-new'&&pickMap){ pickMap.remove(); pickMap=null; pickMarker=null; } }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeLayer));
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const dlg=document.querySelector('.dlg'); if(dlg){ dlg.remove(); return; } if($('#sheetNew').classList.contains('on')) closeSheetNew(); else if(stack.length) closeLayer(); else closeDrawer(); });
@@ -920,6 +1050,7 @@ function renderPost(id, soft=false){
       ${p.category==='complaint'?`<div class="warn">Оплакване от гражданин. Проверен представител на обекта може да отговори в коментарите.</div>`:''}
       <h3>Местоположение</h3>
       <div class="minimap" id="miniWrap"><div id="mini" style="position:absolute;inset:0"></div><div class="loclbl">${esc([p.address,p.neighborhood].filter(Boolean).join(' · ')||'Сливен')}${c.fuzzy?' · приблизителна зона':''}</div></div>
+      ${c.fuzzy?'':`<div class="acts" id="placeActs">${svButton(p.lat,p.lng,'btn ghost svb')}</div>`}
       <h3 style="margin-top:22px">Достоверност</h3>
       ${closed ? `<p><span class="pill" style="background:${STATE[s][1]}">${STATE[s][0]}</span>${stateText}${p.moderation_note?` Причина: ${esc(p.moderation_note)}`:''}</p>` : `
       <div class="track"><div class="fill" style="width:${steps[stepIdx][1]}%"></div>${steps.map(([l,x],i)=>`<span class="st ${i<=stepIdx?'on':''}" style="left:${x}%">${i<=stepIdx?ICON.check:''}</span><span class="lb ${i===stepIdx?'on':''}" style="left:${x}%;transform:translateX(${i===0?'-15px':i===2?'calc(-100% + 15px)':'-50%'})">${l}</span>`).join('')}</div>`}
@@ -941,6 +1072,7 @@ function renderPost(id, soft=false){
         <tr><td>Потвърждения</td><td>${k}</td></tr>
         <tr><td>Публикувано</td><td>${fmtFull(p.created_at)}</td></tr>
         <tr><td>Координати</td><td>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</td></tr>
+        ${DEM?`<tr><td>Надморска височина</td><td id="pElev">…</td></tr>`:''}
       </tbody></table>
       ${p.sample?`<p class="small">Примерна публикация за демонстрация.</p>`:''}
     </div>`;
@@ -961,6 +1093,7 @@ function renderPost(id, soft=false){
     miniMap = makeMap('mini',{center:[p.lng,p.lat],zoom:15});
     if(miniMap) miniMap.on('load',()=>{ addOverlays(miniMap); drawOne(miniMap,p); });
     $('#miniWrap').addEventListener('click',()=>openLoc(p));
+    if(DEM) elevationAt(p.lng,p.lat).then(v=>{ const el=$('#pElev'); if(el) el.textContent = v==null?'—':`${v} м`; });
   }
   bindPostActions(p);
 }
@@ -968,7 +1101,7 @@ function drawOne(m,p){
   const c=CAT[p.category];
   if(p.line&&p.line.length>1) m.getSource('lines').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{color:c.color},geometry:{type:'LineString',coordinates:p.line}}]});
   if(c.fuzzy) m.getSource('zones').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{color:c.color},geometry:{type:'Polygon',coordinates:[circle(p.lng,p.lat,300)]}}]});
-  else new maplibregl.Marker({element:markerEl(p.category),anchor:'bottom-left',offset:[-4,4]}).setLngLat([p.lng,p.lat]).addTo(m);
+  else new maplibregl.Marker({element:markerEl(p.category),anchor:'bottom'}).setLngLat([p.lng,p.lat]).addTo(m);
 }
 function openLoc(p){
   openLayer('L-loc');
@@ -1033,12 +1166,13 @@ function shrink(file){
     img.onerror=()=>{ URL.revokeObjectURL(url); rej(); }; img.src=url; });
 }
 function openNew(photo){
-  NP={cat: chip!=='all'?chip:null, photo, lat:null, lng:null, line:[]};
+  NP={cat: chip!=='all'?chip:null, photo, lat:NEW_AT?NEW_AT.lat:null, lng:NEW_AT?NEW_AT.lng:null, line:[]};
+  const startAt = NEW_AT; NEW_AT=null;
   ['nTitle','nBody','nAddr','nHood','nSrcName','nSrc','nStart','nEnd'].forEach(id=>$('#'+id).value=''); $('#nSource').value='citizen'; $('#nErr').textContent='';
   $('#nSrcBox').hidden=!canMod;
   renderNewCats(); renderPhoto(); setNewCat(NP.cat);
   openLayer('L-new');
-  setTimeout(()=>{ pickMap=makeMap('pickMap',{center:map?map.getCenter().toArray():CENTER,zoom:map?Math.max(14,map.getZoom()):14});
+  setTimeout(()=>{ pickMap=makeMap('pickMap',{center:startAt?[startAt.lng,startAt.lat]:(map?map.getCenter().toArray():CENTER),zoom:startAt?16:(map?Math.max(14,map.getZoom()):14)});
     if(!pickMap) return;
     pickMap.on('load',()=>{ addOverlays(pickMap); drawPick(); });
     pickMap.on('click',e=>{ const {lng,lat}=e.lngLat;
@@ -1068,7 +1202,7 @@ function drawPick(){
   pickMap.getSource('lines').setData({type:'FeatureCollection',features:NP.line.length>1?[{type:'Feature',properties:{color:col},geometry:{type:'LineString',coordinates:NP.line}}]:[]});
   pickMap.getSource('zones').setData({type:'FeatureCollection',features:c&&c.fuzzy&&NP.lat!=null?[{type:'Feature',properties:{color:col},geometry:{type:'Polygon',coordinates:[circle(NP.lng,NP.lat,300)]}}]:[]});
   if(pickMarker){ pickMarker.remove(); pickMarker=null; }
-  if(NP.lat!=null) pickMarker=new maplibregl.Marker({element:markerEl(NP.cat||'all'),anchor:'bottom-left',offset:[-4,4]}).setLngLat([NP.lng,NP.lat]).addTo(pickMap);
+  if(NP.lat!=null) pickMarker=new maplibregl.Marker({element:markerEl(NP.cat||'all'),anchor:'bottom'}).setLngLat([NP.lng,NP.lat]).addTo(pickMap);
 }
 $('#nUndo').addEventListener('click',()=>{ NP.line.pop(); if(!NP.line.length){ NP.lat=null; NP.lng=null; } drawPick(); });
 $('#nClear').addEventListener('click',()=>{ NP.line=[]; NP.lat=null; NP.lng=null; drawPick(); });
