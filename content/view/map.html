@@ -438,8 +438,8 @@ main{flex:1;position:relative;overflow:hidden}
 // Картата на Сливен: извадка от OpenStreetMap (Protomaps) с шрифтове и иконки в content/asset/map/
 const MAP_FILES = (window.claude && typeof window.claude.use === 'function') ? './map/' : '../asset/map/';
 let MAP_STYLE_URL = null;   // попълва се от loadMapStyle(), ако файловете на картата са налични
-// Релеф: височинни данни (Mapzen Terrain Tiles в AWS, свободни). Зареждат се направо от браузъра.
-const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+// Релеф: височинни данни за района на Сливен (Mapzen Terrain Tiles, zoom 8–12), сложени в content/asset/map/terrain/
+const DEM_BOUNDS = [25.95, 42.50, 26.70, 42.92];
 // Улично ниво вътре в сайта: ключ за Google Maps Embed API (безплатен). Без ключ се отваря Google Карти в нов раздел.
 const STREETVIEW_EMBED_KEY = '';
 const CENTER = [26.3225, 42.6824], ZOOM = 13.2;
@@ -812,8 +812,9 @@ async function loadMapStyle(){
     const protocol = new pmtiles.Protocol();
     maplibregl.addProtocol('pmtiles', protocol.tile);
     BASE_TILES = tiles;
-    if(window.mlcontour && !IN_ARTIFACT){
-      DEM = new mlcontour.DemSource({url:DEM_URL, encoding:'terrarium', maxzoom:13, worker:true});
+    if(window.mlcontour){
+      const demUrl = new URL(MAP_FILES+'terrain/', location.href).href + '{z}/{x}/{y}.png';
+      DEM = new mlcontour.DemSource({url:demUrl, encoding:'terrarium', minzoom:8, maxzoom:12, worker:true});
       DEM.setupMaplibre(maplibregl);
     }
     MAP_STYLE_URL = buildStyle('map');
@@ -828,9 +829,9 @@ function buildStyle(kind){
   const style = {version:8, glyphs:abs('fonts/{fontstack}/{range}.pbf'), sprite:abs('sprites/'+(d?'dark':'light')),
     sources:{protomaps:{type:'vector', url:'pmtiles://'+BASE_TILES, attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>'}}, layers};
   if(relief){
-    style.sources.dem = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], maxzoom:13, tileSize:256, attribution:'Релеф: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>'};
-    style.sources.dem3d = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], maxzoom:13, tileSize:256};
-    style.sources.contours = {type:'vector', maxzoom:15, tiles:[DEM.contourProtocolUrl({multiplier:1, thresholds:{9:[200,1000],11:[100,500],12:[50,250],13:[20,100],15:[10,50]}, elevationKey:'ele', levelKey:'level', contourLayer:'contours'})]};
+    style.sources.dem = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], minzoom:8, maxzoom:12, bounds:DEM_BOUNDS, tileSize:256, attribution:'Релеф: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>'};
+    style.sources.dem3d = {type:'raster-dem', encoding:'terrarium', tiles:[DEM.sharedDemProtocolUrl], minzoom:8, maxzoom:12, bounds:DEM_BOUNDS, tileSize:256};
+    style.sources.contours = {type:'vector', minzoom:8, maxzoom:15, bounds:DEM_BOUNDS, tiles:[DEM.contourProtocolUrl({multiplier:1, thresholds:{9:[200,1000],11:[100,500],12:[50,250],13:[20,100],15:[10,50]}, elevationKey:'ele', levelKey:'level', contourLayer:'contours'})]};
     const at = re => { const i=layers.findIndex(l=>re.test(l.id)); return i<0?layers.length:i; };
     layers.splice(at(/^water/), 0, {id:'hillshade', type:'hillshade', source:'dem', paint:{'hillshade-exaggeration':0.55,'hillshade-shadow-color':d?'#000':'#4a5a52','hillshade-highlight-color':d?'#2b3530':'#ffffff','hillshade-accent-color':d?'#111':'#6f7f76'}});
     layers.splice(at(/^hillshade$/)+1, 0,
@@ -869,6 +870,7 @@ function toggle3d(on){
 /* Надморска височина в точка: чете пиксела от височинната плочка (zoom 12, около 30 м точност). */
 async function elevationAt(lng, lat){
   if(!DEM) return null;
+  if(lng<DEM_BOUNDS[0]||lng>DEM_BOUNDS[2]||lat<DEM_BOUNDS[1]||lat>DEM_BOUNDS[3]) return null;
   const z=12, n=2**z, xf=(lng+180)/360*n, r=lat*Math.PI/180, yf=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
   const x=Math.floor(xf), y=Math.floor(yf);
   try{ const t=await DEM.getDemTile(z,x,y); const px=Math.min(t.width-1,Math.floor((xf-x)*t.width)), py=Math.min(t.height-1,Math.floor((yf-y)*t.height)); const v=t.data[py*t.width+px]; return Number.isFinite(v)?Math.round(v):null; }
