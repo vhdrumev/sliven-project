@@ -1,19 +1,251 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="utf-8" />
-    <title>PoW Challenge</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Security Challenge - VertexPHP</title>
+    <link rel="stylesheet" href="../asset/style/default.css" />
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 18vh var(--page-padding) var(--page-padding);
+            background: var(--color-bg);
+            color: var(--color-text);
+            font: var(--text-md)/var(--leading-normal) var(--font-body);
+        }
+
+        /* Grid lets the icon sit inside the status row without extra HTML */
+        .box {
+            width: 100%;
+            max-width: var(--container-xs);
+            align-self: flex-start;
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        h2 {
+            font-family: var(--font-heading);
+            font-size: var(--text-3xl);
+            font-weight: 600;
+            line-height: var(--leading-tight);
+            letter-spacing: var(--tracking-tight);
+            margin-bottom: var(--space-4);
+        }
+
+        p {
+            color: var(--color-text-muted);
+        }
+
+        #status-icon {
+            grid-area: 3 / 1;
+            align-self: center;
+            justify-self: start;
+            width: var(--icon-lg);
+            height: var(--icon-lg);
+            margin: var(--space-10) 0 0 var(--space-9);
+            z-index: 1;
+        }
+
+        .spinner {
+            border: 3px solid var(--color-border-strong);
+            border-top-color: var(--color-primary);
+            border-radius: var(--radius-full);
+            animation: spin 0.9s linear infinite;
+        }
+
+        #status-text {
+            grid-area: 3 / 1;
+            min-width: 0;
+            min-height: var(--space-16);
+            margin-top: var(--space-10);
+            padding: var(--space-6) var(--space-8) var(--space-6) calc(var(--space-9) + var(--icon-lg) + var(--space-8));
+            align-content: center;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            color: var(--color-text);
+            font-size: var(--text-sm);
+            overflow-wrap: anywhere;
+        }
+
+        #slow-text {
+            min-height: var(--space-10);
+            margin-top: var(--space-6);
+            font-size: var(--text-sm);
+        }
+
+        footer {
+            position: fixed;
+            right: var(--page-padding);
+            bottom: var(--page-padding);
+            color: var(--color-text-subtle);
+            font-size: var(--text-xs);
+        }
+
+        #slow-text {
+            transition: opacity var(--duration-slow) var(--ease-standard),
+            transform var(--duration-slow) var(--ease-standard);
+        }
+
+        #slow-text.swap {
+            opacity: 0;
+            transform: translateY(var(--space-3));
+        }
+
+        .dots::after {
+            content: '';
+            display: inline-block;
+            width: 1.5em;
+            text-align: left;
+            animation: dots 1.4s steps(1) infinite;
+        }
+
+        /* No more dots once the spinner is gone */
+        .box:has(#status-icon:not(.spinner)) .dots::after {
+            content: none;
+            animation: none;
+        }
+
+        footer a {
+            color: var(--color-text-muted);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: color var(--duration-slow) var(--ease-standard),
+            border-color var(--duration-slow) var(--ease-standard);
+        }
+
+        footer a:hover,
+        footer a:focus-visible {
+            color: var(--color-primary);
+            border-bottom-color: currentColor;
+        }
+
+        #status-icon.success,
+        #status-text.success {
+            color: var(--color-success);
+        }
+
+        #status-icon.error,
+        #status-text.error {
+            color: var(--color-danger);
+        }
+
+        #status-icon svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* The mark draws itself in */
+        #status-icon path {
+            stroke-dasharray: 1;
+            animation: draw 0.45s var(--ease-standard) both;
+        }
+
+        .box:has(#status-icon:not(.spinner)) #slow-text {
+            visibility: hidden;
+        }
+
+        @keyframes draw {
+            from { stroke-dashoffset: 1; }
+            to   { stroke-dashoffset: 0; }
+        }
+
+        @keyframes dots {
+            0%  { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner { animation-duration: 3s; }
+            #slow-text { transition: none; }
+            #status-icon path { animation: none; }
+        }
+    </style>
 </head>
 <body>
 
 <div class="box">
     <h2>Security Check</h2>
-    <p>Please wait while your browser verifies a secure connection...</p>
+    <p id="intro-text">Please wait while your browser verifies a secure connection...</p>
     <div id="status-icon" class="spinner"></div>
     <p id="status-text">Initializing CPU mathematical challenge...</p>
+    <p id="slow-text" aria-live="polite"></p>
 </div>
 
+<footer>Protected by <a href="/">Vertexa</a></footer>
+
 <script src="challenge.js"></script>
+<script>
+    (() => {
+        const icon = document.getElementById('status-icon');
+        const slowText = document.getElementById('slow-text');
+
+        // Swaps a written "..." for animated dots, also when challenge.js changes the text
+        const animateDots = (element) => {
+            const apply = () => {
+                const text = element.textContent;
+                const clean = text.replace(/(\.{3}|…)\s*$/, '');
+
+                element.classList.toggle('dots', clean !== text);
+                if (clean !== text) element.textContent = clean;
+
+                observer.takeRecords(); // ignore our own change
+            };
+            const observer = new MutationObserver(apply);
+
+            observer.observe(element, { childList: true, characterData: true, subtree: true });
+            apply();
+        };
+
+        ['intro-text', 'status-text', 'slow-text'].forEach(id => animateDots(document.getElementById(id)));
+
+        // [seconds after loading, message]
+        const messages = [
+            [3, 'This is taking a while...'],
+            [10, 'Still working. Slower devices need more time.'],
+            [20, 'Still checking, please keep this page open.'],
+            [45, 'This is unusually slow. Try reloading the page.']
+        ];
+
+        messages.forEach(([seconds, message]) => {
+            setTimeout(() => {
+                // The spinner is gone once the challenge has finished
+                slowText.classList.add('swap');
+
+                // Change the text while it is faded out
+                setTimeout(() => {
+                    slowText.textContent = icon.classList.contains('spinner') ? message : '';
+                    slowText.classList.remove('swap');
+                }, 280);
+            }, seconds * 1000);
+        });
+    })();
+</script>
 
 </body>
 </html>

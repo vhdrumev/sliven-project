@@ -1,61 +1,114 @@
-const difficultyPrefix = '000';
+// One file, two roles: the page runs it, then loads it again as a Web Worker to do the solving
 
-async function sha256(message) {
-    const msgBuffer = new TextEncoder().encode(message);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+const icons = {
+    success: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path pathLength="1" d="M7 12.5l3.5 3.5L17 9"/></svg>',
+    error: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path pathLength="1" d="M8 8l8 8M16 8l-8 8"/></svg>'
+};
+
+// ---------- Worker side ----------
+
+function leadingZeroBits(bytes) {
+    let bits = 0;
+    for (const byte of bytes) {
+        if (byte === 0) { bits += 8; continue; }
+        return bits + Math.clz32(byte) - 24;
+    }
+    return bits;
 }
 
+async function solvePuzzles({ data: { salt, bits, count } }) {
+    const encoder = new TextEncoder();
+    const nonces = [];
 
-async function runChallenge() {
-    const statusText = document.getElementById('status-text');
-    const statusIcon = document.getElementById('status-icon');
-
-    try {
-        statusText.innerText = "Requesting cryptographic challenge...";
-        const initResponse = await fetch('api.php?action=get_salt');
-        const initData = await initResponse.json();
-        const salt = initData.salt;
-
-        console.log("Salt received from PHP server:", salt);
-        statusText.innerText = "Crunching numbers... Please wait.";
-
+    for (let i = 0; i < count; i++) {
         let nonce = 0;
-        let hash = "";
-        const startTime = performance.now();
 
         while (true) {
-            hash = await sha256(salt + nonce);
-            if (hash.startsWith(difficultyPrefix)) {
-                break;
-            }
+            const data = encoder.encode(`${salt}:${i}:${nonce}`);
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+            if (leadingZeroBits(hash) >= bits) break;
             nonce++;
         }
 
-        const endTime = performance.now();
-        console.log(`Solved! Nonce: ${nonce} | Time: ${(endTime - startTime).toFixed(2)}ms`);
-        statusText.innerText = "Challenge solved! Submitting for validation...";
+        nonces.push(nonce);
+        postMessage({ progress: i + 1 });
+    }
 
-        const verifyResponse = await fetch('api.php?action=verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `nonce=${nonce}&salt=${salt}`
+    postMessage({ nonces });
+}
+
+// ---------- Page side ----------
+
+// state is 'success' or 'error'
+function showResult(state, message) {
+    const statusText = document.getElementById('status-text');
+    const statusIcon = document.getElementById('status-icon');
+
+    statusIcon.className = state; // also removes the spinner class
+    statusIcon.innerHTML = icons[state];
+
+    statusText.className = state;
+    statusText.textContent = message;
+}
+
+async function post(action, fields = {}) {
+    const response = await fetch(`api.php?action=${action}`, {
+        method: 'POST',
+        body: new URLSearchParams(fields)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message);
+    return data;
+}
+
+function solve(challenge, onProgress) {
+    return new Promise((resolve, reject) => {
+        const worker = new Worker('challenge.js');
+
+        worker.onmessage = ({ data }) => {
+            if (data.progress) return onProgress(data.progress);
+            worker.terminate();
+            resolve(data.nonces);
+        };
+        worker.onerror = () => {
+            worker.terminate();
+            reject(new Error('Your browser could not run the check.'));
+        };
+        worker.postMessage(challenge);
+    });
+}
+
+async function runChallenge() {
+    const statusText = document.getElementById('status-text');
+
+    try {
+        statusText.textContent = 'Requesting cryptographic challenge...';
+        const challenge = await post('get_challenge');
+
+        statusText.textContent = 'Crunching numbers...';
+        const nonces = await solve(challenge, done => {
+            statusText.textContent = `Solved ${done} of ${challenge.count}...`;
         });
 
-        const verifyData = await verifyResponse.json();
+        statusText.textContent = 'Submitting for validation...';
+        const result = await post('verify', {
+            nonces: nonces.join(','),
+            webdriver: navigator.webdriver ? '1' : '0'
+        });
 
-        statusIcon.style.display = 'none';
-        if (verifyData.success) {
-            statusText.innerHTML = `<span style="color: green; font-weight: bold;">${verifyData.message}</span>`;
-        } else {
-            statusText.innerHTML = `<span style="color: red; font-weight: bold;">${verifyData.message}</span>`;
-        }
-
+        showResult('success', result.message);
+        setTimeout(() => location.replace(result.redirect), 800);
     } catch (error) {
-        console.error("Error running challenge:", error);
-        statusText.innerText = "An error occurred during security validation.";
+        console.error('Challenge failed:', error);
+        showResult('error', error.message || 'An error occurred during security validation.');
     }
 }
 
-window.onload = runChallenge;
+// ---------- Start ----------
+
+// Workers have no document
+if (typeof document === 'undefined') {
+    onmessage = solvePuzzles;
+} else {
+    window.onload = runChallenge;
+}
